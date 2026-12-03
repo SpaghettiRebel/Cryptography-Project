@@ -5,7 +5,8 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"cryptochat/core/internal/stubcipher"
+	"cryptochat/core/algorithms"
+	"cryptochat/core/cipher"
 	"cryptochat/core/modes"
 )
 
@@ -28,20 +29,20 @@ func randomBytes(t *testing.T, n int) []byte {
 	return b
 }
 
-// newStub — тестовый шифр с ключом 128 бит.
-func newStub(t *testing.T) *stubcipher.Cipher {
+// newRC6 — шифр RC6 с ключом 128 бит.
+func newRC6(t *testing.T) cipher.BlockCipher {
 	t.Helper()
-	c, err := stubcipher.New(128)
+	c, err := algorithms.New(cipher.RC6, 128)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return c
 }
 
-// newCtx — контекст на тестовом шифре с ключом 128 бит.
+// newCtx — контекст на шифре чата с ключом 128 бит.
 func newCtx(t *testing.T, mode modes.CipherMode, pad modes.PaddingMode, opts ...Option) *CryptoContext {
 	t.Helper()
-	c, err := New(newStub(t), testKey, mode, pad, opts...)
+	c, err := New(newRC6(t), testKey, mode, pad, opts...)
 	if err != nil {
 		t.Fatalf("New(%s, %s): %v", mode, pad, err)
 	}

@@ -197,7 +197,7 @@ func TestWriteFailureAllowsRetry(t *testing.T) {
 	p := testParams(t, modes.CTR, modes.PKCS7)
 	frags := sealAll(t, p, Meta{TotalSize: 10}, make([]byte, 10))
 	w := &failingWriter{fail: true}
-	a, err := newAssembler(stubFor(t, p), p, testMessageID, w, nil)
+	a, err := newAssembler(keyedTestCipher(t, p), p, testMessageID, w, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

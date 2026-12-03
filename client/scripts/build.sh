@@ -1,6 +1,6 @@
 #!/bin/sh
 # Сборка приложения: привязки Wails, интерфейс в контейнере, окно.
-# Использование: sh client/scripts/build.sh [аргументы wails build], например -tags devcipher.
+# Использование: sh client/scripts/build.sh [аргументы wails build].
 # Нужны Go, Docker и Wails CLI v2.9.2 (путь к нему можно задать переменной WAILS).
 # Результат: client/build/bin/cryptochat.exe.
 set -eu

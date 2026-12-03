@@ -1,5 +1,3 @@
-//go:build devcipher
-
 package message
 
 import (
@@ -8,7 +6,6 @@ import (
 	"crypto/rand"
 	"testing"
 
-	"cryptochat/core/algorithms"
 	"cryptochat/core/cipher"
 	"cryptochat/core/modes"
 	"cryptochat/core/protocol"
@@ -21,7 +18,7 @@ func TestPublicAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := Params{
-		Settings: cipher.Settings{Algorithm: algorithms.DevAlgorithm, KeyBits: 256, Mode: modes.CBC, Padding: modes.PKCS7},
+		Settings: cipher.Settings{Algorithm: cipher.MAGENTA, KeyBits: 256, Mode: modes.CBC, Padding: modes.PKCS7},
 		Key:      key,
 		ChatID:   [protocol.IDSize]byte{1},
 	}

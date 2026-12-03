@@ -30,11 +30,10 @@ func Info(a cipher.Algorithm) Status {
 	if slices.Contains(algorithms.Available(), a) {
 		return Status{Available: true}
 	}
-	_, st := substitute(a)
-	return st
+	return Status{Note: "алгоритм недоступен"}
 }
 
-// Resolve возвращает идентификатор реализации для шифрования: сам алгоритм или тестовый шифр.
+// Resolve возвращает идентификатор реализации для шифрования: алгоритм, указанный в параметрах чата.
 // В выводе ключа и на сервере всегда участвует алгоритм чата, а не результат Resolve.
 func Resolve(a cipher.Algorithm) (cipher.Algorithm, error) {
 	if !slices.Contains(chatAlgorithms, a) {
@@ -43,11 +42,7 @@ func Resolve(a cipher.Algorithm) (cipher.Algorithm, error) {
 	if slices.Contains(algorithms.Available(), a) {
 		return a, nil
 	}
-	impl, st := substitute(a)
-	if !st.Available {
-		return 0, ErrUnavailable
-	}
-	return impl, nil
+	return 0, ErrUnavailable
 }
 
 // AlgorithmOption — алгоритм в списке выбора.

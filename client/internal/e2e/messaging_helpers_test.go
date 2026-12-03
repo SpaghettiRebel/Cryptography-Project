@@ -1,4 +1,4 @@
-//go:build e2e && devcipher
+//go:build e2e
 
 package e2e
 
@@ -7,9 +7,11 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -247,6 +249,7 @@ func searchNowhere(t *testing.T, what string, needles []string) {
 	if !strings.Contains(dump, "chat_participants") {
 		t.Fatal("в дампе нет чатов: поиск ничего не значит")
 	}
+	var patterns []string
 	for _, n := range needles {
 		if n == "" {
 			continue
@@ -257,11 +260,30 @@ func searchNowhere(t *testing.T, what string, needles []string) {
 		if strings.Contains(dump, n) {
 			t.Errorf("SC-007: %s в базе сервера", what)
 		}
-		// -s: файлы, исчезающие во время поиска (журналы брокера), не считаются находкой.
-		out, err := rabbit(t, "grep", "-rlFs", "-e", n, "/var/lib/rabbitmq")
-		if err == nil || strings.TrimSpace(out) != "" {
-			t.Errorf("SC-007: %s в файлах брокера: %s", what, out)
+		patterns = append(patterns, n)
+	}
+	if len(patterns) == 0 {
+		t.Fatal("не заданы метки поиска")
+	}
+	// Все метки передаются через stdin. При ротации файлов повторяем проверку каталога.
+	for attempt := 0; attempt < 3; attempt++ {
+		out, err := runComposeInput(strings.Join(patterns, "\n")+"\n", "exec", "-T", "rabbitmq", "grep", "-rlF", "-f", "-", "/var/lib/rabbitmq")
+		var status *exec.ExitError
+		if errors.As(err, &status) && status.ExitCode() == 1 && strings.TrimSpace(out) == "" {
+			break
 		}
+		if err != nil && strings.Contains(out, "No such file or directory") && attempt < 2 {
+			onlyMissing := true
+			for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+				if !strings.HasPrefix(line, "grep: ") || !strings.HasSuffix(strings.TrimSpace(line), "No such file or directory") {
+					onlyMissing = false
+				}
+			}
+			if onlyMissing {
+				continue
+			}
+		}
+		t.Fatalf("SC-007: поиск в файлах брокера (%s): %v %s", what, err, out)
 	}
 	t.Logf("SC-007: %s (%d строк поиска) не найдены в журналах сервера, pg_dump и файлах брокера", what, len(needles))
 }

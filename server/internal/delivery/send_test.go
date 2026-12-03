@@ -155,6 +155,23 @@ func TestSendBrokerTimeout(t *testing.T) {
 	}
 }
 
+// Предел работы с брокером задаётся настройкой.
+func TestSendPublishTimeoutOption(t *testing.T) {
+	if testing.Short() {
+		t.Skip("предел 1 с")
+	}
+	f := newFixture(t, delivery.Options{}, 0)
+	svc := delivery.New(f.count, f.store, stuckBroker{f.broker}, nil, delivery.Options{PublishTimeout: time.Second})
+	start := time.Now()
+	err := svc.Send(bg, f.alice.ID, f.id[:], []byte("x"))
+	if !errors.Is(err, delivery.ErrBrokerUnavailable) {
+		t.Fatalf("%v", err)
+	}
+	if took := time.Since(start); took < 900*time.Millisecond || took > 2*time.Second {
+		t.Fatalf("ответ за %v", took)
+	}
+}
+
 // Заполненная очередь даёт отдельную ошибку, ничего не теряет и освобождается после приёма.
 func TestQueueFull(t *testing.T) {
 	f := newFixture(t, delivery.Options{}, 3)

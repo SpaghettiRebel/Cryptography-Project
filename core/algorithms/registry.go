@@ -7,8 +7,11 @@ import (
 	"cryptochat/core/cipher"
 )
 
-// factories заполняется только при инициализации пакета. MAGENTA и RC6 добавит фича 002-ciphers.
-var factories = map[cipher.Algorithm]func(keyBits int) (cipher.BlockCipher, error){}
+// factories заполняется только при инициализации пакета.
+var factories = map[cipher.Algorithm]func(keyBits int) (cipher.BlockCipher, error){
+	cipher.MAGENTA: func(bits int) (cipher.BlockCipher, error) { return &magenta{keyBytes: bits / 8}, nil },
+	cipher.RC6:     func(bits int) (cipher.BlockCipher, error) { return &rc6{keyBytes: bits / 8}, nil },
+}
 
 // New создаёт шифр без ключа или возвращает cipher.ErrAlgorithmUnavailable.
 func New(a cipher.Algorithm, keyBits int) (cipher.BlockCipher, error) {

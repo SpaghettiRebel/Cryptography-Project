@@ -113,7 +113,7 @@ func TestCreateChatServerReasons(t *testing.T) {
 	srv, a, _ := pairWithContacts(t)
 	alg, ok := anyAvailable()
 	if !ok {
-		t.Skip("в сборке нет доступных алгоритмов: проверяется сборкой devcipher")
+		t.Fatal("оба алгоритма чата должны быть доступны")
 	}
 	registered(t, srv, "carol")
 	req := CreateChatRequest{Algorithm: alg, KeyBits: 256, CipherMode: "CBC", Padding: "PKCS7"}

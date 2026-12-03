@@ -32,7 +32,7 @@ function withSnapshot(patch: Partial<Snapshot>) {
 test("список с параметрами, подключениями, состоянием ключа и пометкой алгоритма", () => {
   withSnapshot({
     chats: [
-      chat({ id: "a".repeat(32), peer: "bob", creator: "bob", algorithmNote: "тестовый шифр вместо RC6, только для разработки" }),
+      chat({ id: "a".repeat(32), peer: "bob", creator: "bob", algorithmNote: "параметры чата недоступны" }),
       chat({ id: "b".repeat(32), peer: "carol", algorithm: "MAGENTA", keyBits: 128, cipherMode: "RANDOM_DELTA", padding: "ISO_10126", selfConnected: false, peerConnected: true, keyState: "NONE" }),
     ],
   });
@@ -46,7 +46,7 @@ test("список с параметрами, подключениями, сос
   expect(first.getByTestId("chat-connections").textContent).toContain("вы: подключены");
   expect(first.getByTestId("chat-connections").textContent).toContain("собеседник: отключён");
   expect(first.getByTestId("chat-key").textContent).toBe("ждём собеседника");
-  expect(first.getByTestId("chat-note").textContent).toContain("тестовый шифр вместо RC6");
+  expect(first.getByTestId("chat-note").textContent).toContain("параметры чата недоступны");
   expect(first.getByTestId("chat-date").textContent).not.toBe("");
   const second = within(items[1]);
   expect(second.getByTestId("chat-params").textContent).toBe("MAGENTA · 128 · Random Delta · ISO 10126");

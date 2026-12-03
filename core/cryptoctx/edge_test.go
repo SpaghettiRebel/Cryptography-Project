@@ -73,7 +73,7 @@ func TestBadCiphertext(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			wrongKey, err := New(newStub(t), randomBytes(t, 16), mode, pad, ivOption(mode, c.IV())...)
+			wrongKey, err := New(newRC6(t), randomBytes(t, 16), mode, pad, ivOption(mode, c.IV())...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -85,7 +85,7 @@ func TestBadCiphertext(t *testing.T) {
 			if !mode.NeedsIV() {
 				continue
 			}
-			wrongIV, err := New(newStub(t), testKey, mode, pad, WithIV(randomBytes(t, 16)))
+			wrongIV, err := New(newRC6(t), testKey, mode, pad, WithIV(randomBytes(t, 16)))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -121,17 +121,17 @@ func TestErrorsHaveNoSecrets(t *testing.T) {
 			}
 		}
 	}
-	c, err := New(newStub(t), key, modes.CBC, modes.PKCS7, WithIV(iv))
+	c, err := New(newRC6(t), key, modes.CBC, modes.PKCS7, WithIV(iv))
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, err = c.Decrypt(data[:17])
 	check("длина шифротекста", err)
-	_, err = New(newStub(t), key[:5], modes.CBC, modes.PKCS7)
+	_, err = New(newRC6(t), key[:5], modes.CBC, modes.PKCS7)
 	check("длина ключа", err)
-	_, err = New(newStub(t), key, modes.CBC, modes.PKCS7, WithIV(iv[:5]))
+	_, err = New(newRC6(t), key, modes.CBC, modes.PKCS7, WithIV(iv[:5]))
 	check("длина IV", err)
-	block := newStub(t)
+	block := newRC6(t)
 	_, err = block.EncryptBlock(data[:16])
 	check("нет ключа", err)
 	if err := block.SetKey(key); err != nil {

@@ -118,8 +118,14 @@ func numbered(n int) [][]byte {
 	return out
 }
 
-// Run проверяет реализацию брокера.
+// Run проверяет реализацию брокера; предел длины очереди соблюдается точно.
 func Run(t *testing.T, factory Factory) {
+	RunWithSlack(t, factory, 0)
+}
+
+// RunWithSlack проверяет реализацию брокера, у которой заполненная очередь может принять до slack
+// сообщений сверх предела, прежде чем отказать.
+func RunWithSlack(t *testing.T, factory Factory, slack int) {
 	section := func(name string, maxMessages int, fn func(e *env)) {
 		t.Run(name, func(t *testing.T) { fn(&env{t: t, b: factory(t, maxMessages)}) })
 	}
@@ -172,13 +178,26 @@ func Run(t *testing.T, factory Factory) {
 
 	section("заполненная очередь", 2, func(e *env) {
 		q := e.queue()
-		bodies := numbered(2)
-		e.publish(q, bodies...)
-		if err := e.b.Publish(ctxFor(e.t), q, []byte("лишнее")); !errors.Is(err, delivery.ErrQueueFull) {
-			e.t.Fatalf("Publish: %v", err)
+		accepted := numbered(2)
+		e.publish(q, accepted...)
+		// Кворумная очередь может принять несколько сообщений сверх предела; ни одно принятое не теряется.
+		for {
+			extra := []byte(fmt.Sprintf("сверх-%d", len(accepted)))
+			err := e.b.Publish(ctxFor(e.t), q, extra)
+			if errors.Is(err, delivery.ErrQueueFull) {
+				break
+			}
+			if err != nil {
+				e.t.Fatalf("Publish: %v", err)
+			}
+			accepted = append(accepted, extra)
+			if len(accepted) > 2+slack {
+				e.t.Fatalf("принято %d сообщений при пределе 2 и допуске %d", len(accepted), slack)
+			}
 		}
-		c := e.consume(q, 2)
-		for _, want := range bodies {
+		e.t.Logf("ЗАМЕР: принято сверх предела очереди: %d", len(accepted)-2)
+		c := e.consume(q, len(accepted))
+		for _, want := range accepted {
 			d := e.next(c)
 			if !bytes.Equal(d.Body, want) {
 				e.t.Fatalf("тело %q, ожидалось %q", d.Body, want)

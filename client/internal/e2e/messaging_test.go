@@ -1,4 +1,4 @@
-//go:build e2e && devcipher
+//go:build e2e
 
 package e2e
 
@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"cryptochat/client/internal/ciphers"
 	"cryptochat/client/internal/service"
 )
 
@@ -237,8 +236,5 @@ func TestHistoryAfterRestart(t *testing.T) {
 	}
 	if len(messages(t, a, hexID)) != 0 {
 		t.Fatal("история не удалена")
-	}
-	if !ciphers.DevBuild {
-		t.Fatal("сборка без тестового шифра")
 	}
 }

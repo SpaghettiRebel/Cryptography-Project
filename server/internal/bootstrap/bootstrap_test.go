@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/pem"
 	"io"
 	"net"
@@ -214,4 +215,42 @@ func mustRead(t *testing.T, path string) []byte {
 		t.Fatal(err)
 	}
 	return b
+}
+
+// Общий секрет узлов брокера: 36 случайных байт в base64url, создаётся один раз.
+func TestInitErlangCookie(t *testing.T) {
+	dir, certs := t.TempDir(), t.TempDir()
+	if err := Init(dir, certs, -1); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, ErlangCookieFile)
+	first, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first) != 48 {
+		t.Fatalf("длина %d", len(first))
+	}
+	if raw, err := base64.RawURLEncoding.DecodeString(string(first)); err != nil || len(raw) != 36 {
+		t.Fatalf("не base64url: %v", err)
+	}
+	if runtime.GOOS != "windows" {
+		if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o644 {
+			t.Errorf("права: %v, %v", info.Mode().Perm(), err)
+		}
+	}
+	if err := Init(dir, certs, -1); err != nil {
+		t.Fatal(err)
+	}
+	second, err := os.ReadFile(path)
+	if err != nil || string(second) != string(first) {
+		t.Fatal("повторный запуск изменил cookie")
+	}
+	other := t.TempDir()
+	if err := Init(other, t.TempDir(), -1); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := os.ReadFile(filepath.Join(other, ErlangCookieFile)); string(again) == string(first) {
+		t.Fatal("cookie совпал у двух стендов")
+	}
 }

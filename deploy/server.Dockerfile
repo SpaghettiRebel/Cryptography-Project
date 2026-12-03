@@ -9,4 +9,6 @@ RUN go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/server /server
+# Файлы конфигурации: базовый server.yaml и трансформации вариантов развёртывания.
+COPY server/configs/ /etc/cryptochat/
 ENTRYPOINT ["/server"]

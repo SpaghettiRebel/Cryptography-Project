@@ -4,7 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"cryptochat/core/internal/stubcipher"
+	"cryptochat/core/algorithms"
+	"cryptochat/core/cipher"
 	"cryptochat/core/modes"
 )
 
@@ -42,7 +43,7 @@ func TestModesByDefinition(t *testing.T) {
 	for i := range pt {
 		pt[i] = byte(i*7 + 1)
 	}
-	e, err := stubcipher.New(128)
+	e, err := algorithms.New(cipher.RC6, 128)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +98,7 @@ func TestModesByDefinition(t *testing.T) {
 
 	for _, mode := range modes.AllCipherModes {
 		t.Run(mode.String(), func(t *testing.T) {
-			c, err := stubcipher.New(128)
+			c, err := algorithms.New(cipher.RC6, 128)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -127,7 +128,7 @@ func TestRandomDeltaExplicitByDefinition(t *testing.T) {
 	explicit := unhex("00000000000000000000000000000102")
 	pt := bytes.Repeat([]byte{0x42}, 2*defBS)
 
-	c, err := stubcipher.New(128)
+	c, err := algorithms.New(cipher.RC6, 128)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +140,7 @@ func TestRandomDeltaExplicitByDefinition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e, _ := stubcipher.New(128)
+	e, _ := algorithms.New(cipher.RC6, 128)
 	if err := e.SetKey(key); err != nil {
 		t.Fatal(err)
 	}

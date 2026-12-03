@@ -22,7 +22,7 @@ const (
 	Prefetch = 16
 	// CleanupBatch — наибольшее число чатов за один проход удаления очередей.
 	CleanupBatch = 100
-	// PublishTimeout — общий предел всей работы с брокером при отправке одного фрагмента.
+	// PublishTimeout — предел работы с брокером по умолчанию (Options.PublishTimeout).
 	PublishTimeout = 5 * time.Second
 
 	defaultAckTimeout      = 60 * time.Second
@@ -46,6 +46,9 @@ type Options struct {
 	AckTimeout      time.Duration
 	CheckInterval   time.Duration
 	CleanupInterval time.Duration
+	// PublishTimeout — общий предел работы с брокером при отправке фрагмента, открытии потока и удалении
+	// очереди.
+	PublishTimeout time.Duration
 }
 
 func (o Options) withDefaults() Options {
@@ -57,6 +60,9 @@ func (o Options) withDefaults() Options {
 	}
 	if o.CleanupInterval == 0 {
 		o.CleanupInterval = defaultCleanupInterval
+	}
+	if o.PublishTimeout == 0 {
+		o.PublishTimeout = PublishTimeout
 	}
 	return o
 }
@@ -123,7 +129,7 @@ func (s *Service) Send(ctx context.Context, userID string, rawChatID, fragment [
 		return ErrChatNotReady
 	}
 	// Один предел на все шаги брокера, иначе объявление и две публикации заняли бы втрое больше.
-	brokerCtx, cancel := context.WithTimeout(ctx, PublishTimeout)
+	brokerCtx, cancel := context.WithTimeout(ctx, s.opt.PublishTimeout)
 	defer cancel()
 	return brokerError(ctx, s.publish(brokerCtx, id, QueueName(id, st.PeerID), userID, fragment))
 }

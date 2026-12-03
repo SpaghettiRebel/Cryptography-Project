@@ -74,7 +74,7 @@ func (s *Service) Open(ctx context.Context, userID string, rawChatID []byte, che
 		return nil, store.ErrChatClosed
 	}
 
-	brokerCtx, cancel := context.WithTimeout(ctx, PublishTimeout)
+	brokerCtx, cancel := context.WithTimeout(ctx, s.opt.PublishTimeout)
 	defer cancel()
 	queue := QueueName(id, userID)
 	if err := s.ensureQueue(brokerCtx, id, queue, userID); err != nil {

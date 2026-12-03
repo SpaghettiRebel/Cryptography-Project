@@ -51,7 +51,7 @@ func TestCTR_GammaFormula(t *testing.T) {
 	for _, blockBits := range []int{128} {
 		size := blockBits / 8
 		iv := bytes.Repeat([]byte{0xFF}, size)
-		c, err := New(newStub(t), testKey, modes.CTR, modes.PKCS7, WithIV(iv))
+		c, err := New(newRC6(t), testKey, modes.CTR, modes.PKCS7, WithIV(iv))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -59,7 +59,7 @@ func TestCTR_GammaFormula(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d := newStub(t)
+		d := newRC6(t)
 		if err := d.SetKey(testKey); err != nil {
 			t.Fatal(err)
 		}
@@ -82,7 +82,7 @@ func TestRandomDelta_Scheme(t *testing.T) {
 		for i := range iv {
 			iv[i] = byte(i + 1)
 		}
-		c, err := New(newStub(t), testKey, modes.RandomDelta, modes.PKCS7, WithIV(iv))
+		c, err := New(newRC6(t), testKey, modes.RandomDelta, modes.PKCS7, WithIV(iv))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -100,7 +100,7 @@ func TestRandomDelta_Scheme(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d := newStub(t)
+		d := newRC6(t)
 		if err := d.SetKey(testKey); err != nil {
 			t.Fatal(err)
 		}
@@ -114,7 +114,7 @@ func TestRandomDelta_Scheme(t *testing.T) {
 		// Явная дельта становится нечётной и даёт другую гамму.
 		explicit := make([]byte, size)
 		explicit[size-1] = 0xA0
-		e, err := New(newStub(t), testKey, modes.RandomDelta, modes.PKCS7, WithIV(iv), WithDelta(explicit))
+		e, err := New(newRC6(t), testKey, modes.RandomDelta, modes.PKCS7, WithIV(iv), WithDelta(explicit))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -127,7 +127,7 @@ func TestRandomDelta_Scheme(t *testing.T) {
 		}
 		msg := []byte("контекст с той же дельтой расшифровывает данные")
 		ct, _ := e.Encrypt(msg)
-		other, err := New(newStub(t), testKey, modes.RandomDelta, modes.PKCS7, WithIV(iv), WithDelta(e.Delta()))
+		other, err := New(newRC6(t), testKey, modes.RandomDelta, modes.PKCS7, WithIV(iv), WithDelta(e.Delta()))
 		if err != nil {
 			t.Fatal(err)
 		}

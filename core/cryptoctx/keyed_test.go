@@ -7,8 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"cryptochat/core/algorithms"
 	"cryptochat/core/cipher"
-	"cryptochat/core/internal/stubcipher"
 	"cryptochat/core/modes"
 )
 
@@ -25,7 +25,7 @@ func (c *countingCipher) SetKey(key []byte) error {
 
 func TestNewWithCipher(t *testing.T) {
 	key := randomBytes(t, 16)
-	base, err := stubcipher.New(128)
+	base, err := algorithms.New(cipher.RC6, 128)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestNewWithCipher(t *testing.T) {
 				return
 			}
 			// Результат совпадает с обычным конструктором.
-			own, err := stubcipher.New(128)
+			own, err := algorithms.New(cipher.RC6, 128)
 			if err != nil {
 				t.Error(err)
 				return
@@ -98,7 +98,7 @@ func (s shortCipher) EncryptBlock(b []byte) ([]byte, error) {
 }
 
 func TestWrongResultLength(t *testing.T) {
-	base, err := stubcipher.New(128)
+	base, err := algorithms.New(cipher.RC6, 128)
 	if err != nil {
 		t.Fatal(err)
 	}

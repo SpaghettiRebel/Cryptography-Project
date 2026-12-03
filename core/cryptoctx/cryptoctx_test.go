@@ -23,32 +23,32 @@ func TestNew_Validation(t *testing.T) {
 	if _, err := New(nil, testKey, modes.ECB, modes.PKCS7); err == nil {
 		t.Error("шифр nil должен отвергаться")
 	}
-	if _, err := New(newStub(t), []byte{1, 2, 3}, modes.ECB, modes.PKCS7); err == nil {
+	if _, err := New(newRC6(t), []byte{1, 2, 3}, modes.ECB, modes.PKCS7); err == nil {
 		t.Error("ключ неверной длины должен отвергаться")
 	}
-	if _, err := New(newStub(t), testKey, modes.CipherMode(42), modes.PKCS7); err == nil {
+	if _, err := New(newRC6(t), testKey, modes.CipherMode(42), modes.PKCS7); err == nil {
 		t.Error("неизвестный режим должен отвергаться")
 	}
-	if _, err := New(newStub(t), testKey, modes.ECB, modes.PaddingMode(42)); err == nil {
+	if _, err := New(newRC6(t), testKey, modes.ECB, modes.PaddingMode(42)); err == nil {
 		t.Error("неизвестная набивка должна отвергаться")
 	}
 	iv := make([]byte, 16)
-	if _, err := New(newStub(t), testKey, modes.ECB, modes.PKCS7, WithIV(iv)); err == nil {
+	if _, err := New(newRC6(t), testKey, modes.ECB, modes.PKCS7, WithIV(iv)); err == nil {
 		t.Error("IV в ECB должен отвергаться")
 	}
-	if _, err := New(newStub(t), testKey, modes.CBC, modes.PKCS7, WithIV([]byte{1, 2, 3})); err == nil {
+	if _, err := New(newRC6(t), testKey, modes.CBC, modes.PKCS7, WithIV([]byte{1, 2, 3})); err == nil {
 		t.Error("IV неверной длины должен отвергаться")
 	}
-	if _, err := New(newStub(t), testKey, modes.CBC, modes.PKCS7, WithWorkers(0)); err == nil {
+	if _, err := New(newRC6(t), testKey, modes.CBC, modes.PKCS7, WithWorkers(0)); err == nil {
 		t.Error("ноль потоков должен отвергаться")
 	}
-	if _, err := New(newStub(t), testKey, modes.CTR, modes.PKCS7, WithDelta(make([]byte, 16))); err == nil {
+	if _, err := New(newRC6(t), testKey, modes.CTR, modes.PKCS7, WithDelta(make([]byte, 16))); err == nil {
 		t.Error("WithDelta вне Random Delta должен отвергаться")
 	}
-	if _, err := New(newStub(t), testKey, modes.RandomDelta, modes.PKCS7, WithDelta([]byte{1})); err == nil {
+	if _, err := New(newRC6(t), testKey, modes.RandomDelta, modes.PKCS7, WithDelta([]byte{1})); err == nil {
 		t.Error("дельта неверной длины должна отвергаться")
 	}
-	if _, err := New(newStub(t), testKey, modes.RandomDelta, modes.PKCS7, WithDelta(nil)); err == nil {
+	if _, err := New(newRC6(t), testKey, modes.RandomDelta, modes.PKCS7, WithDelta(nil)); err == nil {
 		t.Error("пустая дельта должна отвергаться")
 	}
 	c := newCtx(t, modes.ECB, modes.PKCS7)
@@ -60,11 +60,11 @@ func TestNew_Validation(t *testing.T) {
 func TestNew_IVHandling(t *testing.T) {
 	for _, blockBits := range []int{128} {
 		size := blockBits / 8
-		a, err := New(newStub(t), testKey, modes.CBC, modes.PKCS7)
+		a, err := New(newRC6(t), testKey, modes.CBC, modes.PKCS7)
 		if err != nil {
 			t.Fatal(err)
 		}
-		b, err := New(newStub(t), testKey, modes.CBC, modes.PKCS7)
+		b, err := New(newRC6(t), testKey, modes.CBC, modes.PKCS7)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -91,7 +91,7 @@ func TestContexts_SeparateCiphersAreIndependent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := New(newStub(t), randomBytes(t, 16), modes.ECB, modes.PKCS7)
+	other, err := New(newRC6(t), randomBytes(t, 16), modes.ECB, modes.PKCS7)
 	if err != nil {
 		t.Fatal(err)
 	}

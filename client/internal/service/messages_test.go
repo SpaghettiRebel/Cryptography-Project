@@ -5,7 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -40,6 +42,25 @@ func readyChat(t *testing.T, mode, pad int) (*apitest.Server, *party, *party, [1
 	return srv, a, b, id, hexID
 }
 
+func sizedTestFile(t *testing.T, path string, size int64) {
+	t.Helper()
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		if out, err := exec.Command("fsutil", "sparse", "setflag", path).CombinedOutput(); err != nil {
+			t.Fatalf("sparse file: %v: %s", err, out)
+		}
+	}
+	if err = os.Truncate(path, size); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestTextValidation(t *testing.T) {
 	_, a, _, _, hexID := readyChat(t, 2, 3)
 	if _, err := a.svc.SendText(hexID, " \n\t "); apperr.CodeOf(err) != apperr.EmptyText {
@@ -56,9 +77,7 @@ func TestTextValidation(t *testing.T) {
 		t.Fatalf("нечитаемый путь: %v", err)
 	}
 	big := filepath.Join(dir, "big.bin")
-	f, _ := os.Create(big)
-	_ = f.Truncate(delivery.MaxFile + 1)
-	_ = f.Close()
+	sizedTestFile(t, big, delivery.MaxFile+1)
 	if _, err := a.svc.SendFile(hexID, big); apperr.CodeOf(err) != apperr.FileTooLarge {
 		t.Fatalf("256 МиБ + 1: %v", err)
 	}
@@ -72,7 +91,7 @@ func TestClosedChatHistory(t *testing.T) {
 	if err := a.svc.DeleteChatHistory(hexID); apperr.CodeOf(err) != apperr.ChatActive {
 		t.Fatalf("активный чат: %v", err)
 	}
-	// Сообщения создаются в обход проверок отправки: в сборке без тестового шифра они получат FAILED.
+	// Создаём пять записей истории для проверки границ страниц.
 	for i := 0; i < 5; i++ {
 		if _, err := a.svc.sess.engine.SendText(id, "x"); err != nil {
 			t.Fatal(err)

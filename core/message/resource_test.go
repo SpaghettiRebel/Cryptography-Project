@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"cryptochat/core/internal/stubcipher"
+	"cryptochat/core/algorithms"
+	"cryptochat/core/cipher"
 	"cryptochat/core/modes"
 	"cryptochat/core/protocol"
 )
@@ -90,7 +91,7 @@ func TestMemory(t *testing.T) {
 
 func newTestAssembler2(t *testing.T, p Params) *Assembler {
 	t.Helper()
-	a, err := newAssembler(stubFor(t, p), p, testMessageID, discardWriter{}, nil)
+	a, err := newAssembler(keyedTestCipher(t, p), p, testMessageID, discardWriter{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +100,8 @@ func newTestAssembler2(t *testing.T, p Params) *Assembler {
 
 func TestCancel(t *testing.T) {
 	p := testParams(t, modes.CBC, modes.PKCS7)
-	c, err := stubcipher.NewWithLoad(128, 2000)
+	p.Settings.Algorithm = cipher.MAGENTA
+	c, err := algorithms.New(p.Settings.Algorithm, p.Settings.KeyBits)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +194,7 @@ func TestProgress(t *testing.T) {
 		verify("seal")
 
 		seen = nil
-		a, err := newAssembler(stubFor(t, p), p, testMessageID, discardWriter{}, record)
+		a, err := newAssembler(keyedTestCipher(t, p), p, testMessageID, discardWriter{}, record)
 		if err != nil {
 			t.Fatal(err)
 		}

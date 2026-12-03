@@ -111,6 +111,8 @@ func seal(parent context.Context, cfg sealConfig, p Params, messageID [protocol.
 		}
 	}()
 
+	// Рабочие возвращают открытые буферы после шифрования. Пул принадлежит одному сообщению.
+	buffers := make(chan []byte, cfg.workers)
 	var workers sync.WaitGroup
 	remaining := meta.TotalSize
 loop:
@@ -130,7 +132,16 @@ loop:
 		// Чтение, IV и заполнение идут последовательно, поэтому порядок обращений к источнику
 		// случайности не зависит от числа рабочих.
 		size := in.headerSize() + dataLen
-		buf := make([]byte, size, size+cipher.BlockSize)
+		var buf []byte
+		select {
+		case buf = <-buffers:
+		default:
+		}
+		if cap(buf) < size+cipher.BlockSize {
+			buf = make([]byte, size, size+cipher.BlockSize)
+		} else {
+			buf = buf[:size]
+		}
 		track(1)
 		in.putHeader(buf, dataLen)
 		if _, err := io.ReadFull(r, buf[in.headerSize():]); err != nil {
@@ -166,6 +177,7 @@ loop:
 			track(2)
 			frag, err := encryptFragment(ctx, cfg.cipher, p, messageID, index, uint32(total), plain, iv)
 			track(-2)
+			buffers <- plain
 			if err != nil {
 				track(-1)
 				ch <- sealResult{err: err}

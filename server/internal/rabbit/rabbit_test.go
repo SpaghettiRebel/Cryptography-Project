@@ -53,9 +53,9 @@ func (s *syncBuffer) String() string {
 }
 
 // running запускает брокер и останавливает его в конце проверки.
-func running(t *testing.T, raw string, logger *slog.Logger, limits Limits) *Broker {
+func running(t *testing.T, urls []string, logger *slog.Logger, limits Limits) *Broker {
 	t.Helper()
-	b := New(raw, logger, limits)
+	b := New(urls, logger, limits)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -82,13 +82,26 @@ func waitReady(t *testing.T, b *Broker, limit time.Duration) time.Duration {
 	return time.Since(start)
 }
 
+// overflowSlack — сколько сообщений сверх предела может принять кворумная очередь: измерено одно, допуск
+// на одно больше.
+const overflowSlack = 2
+
 func TestBrokerRules(t *testing.T) {
 	raw := brokerURL(t)
-	brokertest.Run(t, func(t *testing.T, maxMessages int) delivery.Broker {
-		b := running(t, raw, nil, Limits{MaxLength: int64(maxMessages)})
-		waitReady(t, b, 60*time.Second)
-		return b
-	})
+	for _, typ := range []string{QueueQuorum, QueueClassic} {
+		t.Run(typ, func(t *testing.T) {
+			factory := func(t *testing.T, maxMessages int) delivery.Broker {
+				b := running(t, []string{raw}, nil, Limits{MaxLength: int64(maxMessages), QueueType: typ})
+				waitReady(t, b, 60*time.Second)
+				return b
+			}
+			if typ == QueueQuorum {
+				brokertest.RunWithSlack(t, factory, overflowSlack)
+				return
+			}
+			brokertest.Run(t, factory)
+		})
+	}
 }
 
 // proxy — TCP-посредник, который может разорвать все соединения и перестать принимать новые.
@@ -178,7 +191,7 @@ func TestStartWithoutBroker(t *testing.T) {
 	raw := brokerURL(t)
 	p := startProxy(t, targetOf(t, raw))
 	p.set(false)
-	b := running(t, viaProxy(t, raw, p), nil, Limits{})
+	b := running(t, []string{viaProxy(t, raw, p)}, nil, Limits{})
 	time.Sleep(300 * time.Millisecond)
 	if err := b.Ready(); !errors.Is(err, delivery.ErrBrokerUnavailable) {
 		t.Fatalf("Ready без брокера: %v", err)
@@ -198,7 +211,7 @@ func TestConnectionLoss(t *testing.T) {
 	raw := brokerURL(t)
 	p := startProxy(t, targetOf(t, raw))
 	log := &syncBuffer{}
-	b := running(t, viaProxy(t, raw, p), slog.New(slog.NewTextHandler(log, nil)), Limits{})
+	b := running(t, []string{viaProxy(t, raw, p)}, slog.New(slog.NewTextHandler(log, nil)), Limits{})
 	waitReady(t, b, 60*time.Second)
 	ctx := context.Background()
 	queue := "test.loss." + strings.ReplaceAll(time.Now().Format("150405.000000"), ".", "")
@@ -206,7 +219,7 @@ func TestConnectionLoss(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		cleanup := New(raw, nil, Limits{})
+		cleanup := New([]string{raw}, nil, Limits{})
 		cctx, cancel := context.WithCancel(ctx)
 		defer cancel()
 		go cleanup.Run(cctx)

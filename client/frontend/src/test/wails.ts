@@ -27,8 +27,8 @@ export const emptySnapshot = {
 
 export const defaultOptions = {
   algorithms: [
-    { id: "MAGENTA", available: false, substitute: false, note: "алгоритм не реализован в этой сборке" },
-    { id: "RC6", available: false, substitute: false, note: "алгоритм не реализован в этой сборке" },
+    { id: "MAGENTA", available: true, substitute: false, note: "" },
+    { id: "RC6", available: true, substitute: false, note: "" },
   ],
   keyBits: [128, 192, 256],
   cipherModes: [

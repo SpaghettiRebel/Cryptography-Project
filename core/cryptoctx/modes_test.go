@@ -29,7 +29,7 @@ func TestPCBC_Structure(t *testing.T) {
 	if bytes.Equal(ct[16:32], cbc[16:32]) {
 		t.Fatal("второй блок PCBC должен отличаться от CBC")
 	}
-	d := newStub(t)
+	d := newRC6(t)
 	if err := d.SetKey(testKey); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestModes_ParallelMatchesSequential(t *testing.T) {
 		for _, mode := range modes.AllCipherModes {
 			make2 := func(workers int) *CryptoContext {
 				opts := append(ivOption(mode, iv), WithWorkers(workers))
-				c, err := New(newStub(t), testKey, mode, modes.PKCS7, opts...)
+				c, err := New(newRC6(t), testKey, mode, modes.PKCS7, opts...)
 				if err != nil {
 					t.Fatal(err)
 				}

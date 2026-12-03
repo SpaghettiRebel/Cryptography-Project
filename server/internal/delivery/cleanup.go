@@ -54,7 +54,7 @@ func (s *Service) cleanupPass(ctx context.Context) {
 
 // deleteQueue сообщает об успехе. При сбое брокера проход прекращается: повторит следующий.
 func (s *Service) deleteQueue(ctx context.Context, queue string) bool {
-	deleteCtx, cancel := context.WithTimeout(ctx, PublishTimeout)
+	deleteCtx, cancel := context.WithTimeout(ctx, s.opt.PublishTimeout)
 	defer cancel()
 	if err := s.broker.DeleteQueue(deleteCtx, queue); err != nil {
 		if ctx.Err() == nil {

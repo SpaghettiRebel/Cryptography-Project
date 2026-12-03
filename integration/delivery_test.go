@@ -1,4 +1,4 @@
-//go:build e2e && devcipher
+//go:build e2e
 
 package integration
 
@@ -22,7 +22,6 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"cryptochat/core/algorithms"
 	"cryptochat/core/cipher"
 	"cryptochat/core/dh"
 	"cryptochat/core/message"
@@ -287,12 +286,12 @@ func TestDeliveryEndToEnd(t *testing.T) {
 	if _, err := bob.keys.PublishPublicValue(callBob, &apiv1.PublishPublicValueRequest{ChatId: chatID, PublicValue: pairB.PublicBytes()}); err != nil {
 		t.Fatal(err)
 	}
-	keyA := alice.sessionKey(pairA, group, chatID, algorithms.DevAlgorithm, 256)
-	keyB := bob.sessionKey(pairB, group, chatID, algorithms.DevAlgorithm, 256)
+	keyA := alice.sessionKey(pairA, group, chatID, cipher.RC6, 256)
+	keyB := bob.sessionKey(pairB, group, chatID, cipher.RC6, 256)
 	if !bytes.Equal(keyA, keyB) {
 		t.Fatal("сеансовые ключи различаются")
 	}
-	settings := cipher.Settings{Algorithm: algorithms.DevAlgorithm, KeyBits: 256, Mode: modes.CBC, Padding: modes.PKCS7}
+	settings := cipher.Settings{Algorithm: cipher.RC6, KeyBits: 256, Mode: modes.CBC, Padding: modes.PKCS7}
 	var binding [protocol.IDSize]byte
 	copy(binding[:], chatID)
 	sender := &party{client: alice, delivery: apiv1.NewDeliveryClient(conn), chatID: chatID, params: message.Params{Settings: settings, Key: keyA, ChatID: binding}}
@@ -512,7 +511,9 @@ func TestDeliveryEndToEnd(t *testing.T) {
 
 	// (8) Закрытие чата удаляет очереди.
 	closeStart := time.Now()
-	if _, err := alice.chats.CloseChat(callAlice, &apiv1.ChatRef{ChatId: chatID}); err != nil {
+	closeCtx, cancelClose := alice.ctx()
+	defer cancelClose()
+	if _, err := alice.chats.CloseChat(closeCtx, &apiv1.ChatRef{ChatId: chatID}); err != nil {
 		t.Fatal(err)
 	}
 	for len(d.queues(chatID)) != 0 {

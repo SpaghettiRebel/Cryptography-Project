@@ -14,26 +14,18 @@ import (
 	"cryptochat/core/modes"
 )
 
-// slowCipher — заглушка с задержкой: нужна только для проверки отмены.
+// slowCipher задерживает настоящий RC6, чтобы отмена происходила во время операции.
 type slowCipher struct {
+	cipher.BlockCipher
 	delay time.Duration
 	calls atomic.Int64
 }
 
-func (s *slowCipher) SetKey([]byte) error { return nil }
-func (s *slowCipher) BlockSize() int      { return 16 }
 func (s *slowCipher) EncryptBlock(b []byte) ([]byte, error) {
 	s.calls.Add(1)
 	time.Sleep(s.delay)
-	out := make([]byte, 16)
-	for i := range out {
-		out[i] = b[i] ^ 0x5A
-	}
-	return out, nil
+	return s.BlockCipher.EncryptBlock(b)
 }
-func (s *slowCipher) DecryptBlock(b []byte) ([]byte, error) { return s.EncryptBlock(b) }
-
-var _ cipher.BlockCipher = (*slowCipher)(nil)
 
 func TestAsync_DeliversResultAndCloses(t *testing.T) {
 	c := newCtx(t, modes.CTR, modes.PKCS7)
@@ -65,8 +57,8 @@ func TestAsync_CancellationStopsWork(t *testing.T) {
 		{"последовательный CBC", modes.CBC},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			cipher := &slowCipher{delay: time.Millisecond}
-			c, err := New(cipher, nil, tc.mode, modes.PKCS7, WithWorkers(4))
+			cipher := &slowCipher{BlockCipher: newRC6(t), delay: time.Millisecond}
+			c, err := New(cipher, testKey, tc.mode, modes.PKCS7, WithWorkers(4))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -94,7 +86,7 @@ func TestAsync_CancellationStopsWork(t *testing.T) {
 }
 
 func TestAsync_DeadlineExceeded(t *testing.T) {
-	c, _ := New(&slowCipher{delay: time.Millisecond}, nil, modes.OFB, modes.PKCS7)
+	c, _ := New(&slowCipher{BlockCipher: newRC6(t), delay: time.Millisecond}, testKey, modes.OFB, modes.PKCS7)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	res := <-c.DecryptAsync(ctx, make([]byte, 16*5000))

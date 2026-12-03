@@ -28,6 +28,9 @@ const (
 	BrokerConfigFile   = "rabbitmq.conf"
 	// BrokerUser — пользователь брокера, общий для сервера и файла настроек.
 	BrokerUser = "cryptochat"
+	// ErlangCookieFile — общий секрет узлов кластера брокера. Сервер его не читает: узлы копируют файл в
+	// свой том при запуске.
+	ErlangCookieFile = "erlang_cookie"
 )
 
 // Init создаёт отсутствующие секреты в secretsDir; существующие не меняет. Открытый сертификат всегда
@@ -44,6 +47,9 @@ func Init(secretsDir, certsDir string, owner int) error {
 		return err
 	}
 	if err := ensureBrokerSecrets(secretsDir); err != nil {
+		return err
+	}
+	if err := ensureSecret(filepath.Join(secretsDir, ErlangCookieFile), 36); err != nil {
 		return err
 	}
 	certPath := filepath.Join(secretsDir, ServerCertFile)
@@ -78,20 +84,26 @@ func exists(path string) (bool, error) {
 }
 
 func ensurePassword(path string) error {
+	return ensureSecret(path, 32)
+}
+
+// ensureSecret создаёт файл со случайной строкой base64url из size байт, если файла ещё нет.
+func ensureSecret(path string, size int) error {
 	ok, err := exists(path)
 	if err != nil {
-		return fmt.Errorf("bootstrap: файл пароля: %w", err)
+		return fmt.Errorf("bootstrap: файл секрета: %w", err)
 	}
 	if ok {
 		return nil
 	}
-	raw := make([]byte, 32)
+	raw := make([]byte, size)
 	if _, err := rand.Read(raw); err != nil {
 		return fmt.Errorf("bootstrap: источник случайности: %w", err)
 	}
-	// 0644: файл читают и сервер, и Postgres под разными пользователями; том подключён только к ним.
+	// 0644: файлы читают сервер, Postgres и брокер под разными пользователями; том подключён только к
+	// контейнерам стенда.
 	if err := os.WriteFile(path, []byte(base64.RawURLEncoding.EncodeToString(raw)), 0o644); err != nil {
-		return fmt.Errorf("bootstrap: запись пароля: %w", err)
+		return fmt.Errorf("bootstrap: запись секрета: %w", err)
 	}
 	return nil
 }

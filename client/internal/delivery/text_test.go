@@ -1,5 +1,3 @@
-//go:build devcipher
-
 package delivery
 
 import (
@@ -298,12 +296,12 @@ func TestDecryptWaitsForKey(t *testing.T) {
 	}
 }
 
-// Текст в чате с алгоритмом MAGENTA (в этой сборке — тестовая замена) в двух режимах: части уходят
+// Текст в чате с алгоритмом MAGENTA в двух режимах: части уходят
 // шифротекстом и собираются у получателя символ в символ.
-func TestTextMagentaSubstitute(t *testing.T) {
+func TestTextMagenta(t *testing.T) {
 	impl, err := ciphers.Resolve(cipher.MAGENTA)
-	if err != nil || impl == cipher.MAGENTA {
-		t.Fatalf("ожидалась тестовая замена MAGENTA: %v %v", impl, err)
+	if err != nil || impl != cipher.MAGENTA {
+		t.Fatalf("ожидался шифр MAGENTA: %v %v", impl, err)
 	}
 	for _, c := range []struct{ mode, pad, bits int }{{2, 3, 128}, {6, 1, 256}} {
 		t.Run(fmt.Sprintf("mode%d-pad%d-%d", c.mode, c.pad, c.bits), func(t *testing.T) {

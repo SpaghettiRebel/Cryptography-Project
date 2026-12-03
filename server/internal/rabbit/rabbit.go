@@ -5,6 +5,7 @@ package rabbit
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
 	"sync/atomic"
@@ -26,55 +27,111 @@ const (
 	closeTimeout          = 2 * time.Second
 )
 
-// Limits задаёт пределы очереди; нулевое поле означает значение по умолчанию. Меньшие значения передают
-// только тесты: брокер отвергает повторное объявление очереди с другими аргументами.
+// Limits задаёт тип и пределы очереди; нулевое поле означает значение по умолчанию. Брокер отвергает
+// повторное объявление очереди с другими аргументами, поэтому значения одинаковы для всего стенда.
 type Limits struct {
 	MaxLengthBytes int64
 	MaxLength      int64
+	// QueueType — "quorum" (по умолчанию) или "classic".
+	QueueType string
+	// Replicas — начальное число членов кворумной очереди; 0 означает 1.
+	Replicas int
 }
 
-// Broker реализует delivery.Broker.
-type Broker struct {
-	url    string
-	logger *slog.Logger
-	args   amqp.Table
-	pubs   [publisherChannels]*publisher
-	turn   atomic.Uint64
+// Типы очередей чата.
+const (
+	QueueQuorum  = "quorum"
+	QueueClassic = "classic"
+)
 
-	mu   sync.RWMutex
-	conn *amqp.Connection
-}
-
-// New создаёт брокер; соединение устанавливает Run.
-func New(url string, logger *slog.Logger, limits Limits) *Broker {
-	if logger == nil {
-		logger = slog.Default()
-	}
+// queueArgs строит аргументы объявления очереди. Классическая очередь объявляется без x-queue-type, чтобы
+// совпадать с очередями, созданными до появления кворумных. У кворумной очереди предел повторных доставок
+// снят явно: иначе брокер удалил бы фрагмент после 20 обрывов потока, а доставка обязана быть хотя бы
+// однократной.
+func queueArgs(limits Limits) amqp.Table {
 	if limits.MaxLengthBytes == 0 {
 		limits.MaxLengthBytes = defaultMaxLengthBytes
 	}
 	if limits.MaxLength == 0 {
 		limits.MaxLength = defaultMaxLength
 	}
-	b := &Broker{url: url, logger: logger, args: amqp.Table{
+	args := amqp.Table{
 		"x-max-length-bytes": limits.MaxLengthBytes,
 		"x-max-length":       limits.MaxLength,
 		"x-overflow":         "reject-publish",
-	}}
+	}
+	if limits.QueueType == QueueClassic {
+		return args
+	}
+	replicas := limits.Replicas
+	if replicas <= 0 {
+		replicas = 1
+	}
+	args["x-queue-type"] = QueueQuorum
+	args["x-quorum-initial-group-size"] = int64(replicas)
+	args["x-delivery-limit"] = int64(-1)
+	return args
+}
+
+// mismatchLogEvery — как часто повторяется запись о несовпадении параметров очереди.
+const mismatchLogEvery = time.Minute
+
+// Broker реализует delivery.Broker.
+type Broker struct {
+	urls     []string
+	logger   *slog.Logger
+	args     amqp.Table
+	limits   Limits
+	pubs     [publisherChannels]*publisher
+	turn     atomic.Uint64
+	mismatch atomic.Int64 // время последней записи о несовпадении очереди, Unix нс
+
+	mu   sync.RWMutex
+	conn *amqp.Connection
+}
+
+// New создаёт брокер; соединение устанавливает Run. urls — адреса узлов одного кластера, каждый с учётными
+// данными; их порядок задаёт порядок перебора.
+func New(urls []string, logger *slog.Logger, limits Limits) *Broker {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	if limits.QueueType == "" {
+		limits.QueueType = QueueQuorum
+	}
+	if limits.Replicas <= 0 {
+		limits.Replicas = 1
+	}
+	b := &Broker{urls: urls, logger: logger, args: queueArgs(limits), limits: limits}
 	for i := range b.pubs {
 		b.pubs[i] = &publisher{sem: make(chan struct{}, 1)}
 	}
 	return b
 }
 
-// Run держит соединение, пока ctx не отменён. Первая попытка идёт сразу, затем пауза от 1 до 5 с.
+// Run держит соединение, пока ctx не отменён. Адреса перебираются по кругу: после неудачи сразу
+// пробуется следующий, а пауза от 1 до 5 с выдерживается только после полного круга неудач. После потери
+// соединения перебор начинается со следующего адреса. В журнал пишется номер узла, но не адрес.
 func (b *Broker) Run(ctx context.Context) {
+	if len(b.urls) == 0 {
+		b.logger.Error("не задан ни один адрес брокера")
+		<-ctx.Done()
+		return
+	}
 	pause := minPause
 	wasConnected := true
+	next, failed := 0, 0
 	for ctx.Err() == nil {
-		conn, err := amqp.DialConfig(b.url, amqp.Config{Dial: amqp.DefaultDial(dialTimeout), Heartbeat: heartbeat})
+		node := next
+		next = (next + 1) % len(b.urls)
+		conn, err := amqp.DialConfig(b.urls[node], amqp.Config{Dial: amqp.DefaultDial(dialTimeout), Heartbeat: heartbeat})
 		if err != nil {
 			// Текст ошибки не пишется: он может содержать адрес.
+			failed++
+			if failed < len(b.urls) {
+				continue
+			}
+			failed = 0
 			if wasConnected {
 				b.logger.Warn("брокер недоступен")
 				wasConnected = false
@@ -87,10 +144,11 @@ func (b *Broker) Run(ctx context.Context) {
 			continue
 		}
 		pause = minPause
+		failed = 0
 		wasConnected = true
 		closed := conn.NotifyClose(make(chan *amqp.Error, 1))
 		b.setConn(conn)
-		b.logger.Info("соединение с брокером установлено")
+		b.logger.Info(fmt.Sprintf("соединение с брокером установлено (узел %d из %d)", node+1, len(b.urls)))
 		select {
 		case <-ctx.Done():
 		case <-closed:
@@ -161,14 +219,35 @@ func (b *Broker) inChannel(ctx context.Context, fn func(*amqp.Channel) error) er
 	}
 }
 
-// EnsureQueue реализует delivery.Broker: долговечная классическая очередь с постоянными аргументами.
+// EnsureQueue реализует delivery.Broker: долговечная очередь с постоянными аргументами. Если очередь уже
+// существует с другим типом или аргументами, брокер отвечает 406 PRECONDITION_FAILED; это отдельная запись
+// журнала (не чаще раза в минуту), а вызывающий получает прежнюю ошибку недоступности.
 func (b *Broker) EnsureQueue(ctx context.Context, queue string) error {
 	return b.inChannel(ctx, func(ch *amqp.Channel) error {
 		if _, err := ch.QueueDeclare(queue, true, false, false, false, b.args); err != nil {
+			var amqpErr *amqp.Error
+			if errors.As(err, &amqpErr) && amqpErr.Code == amqp.PreconditionFailed {
+				b.reportMismatch()
+			}
 			return delivery.ErrBrokerUnavailable
 		}
 		return nil
 	})
+}
+
+// reportMismatch пишет запись о несовпадении параметров очереди. Имя очереди не пишется: в нём
+// идентификаторы чата и получателя.
+func (b *Broker) reportMismatch() {
+	now := time.Now().UnixNano()
+	last := b.mismatch.Load()
+	if last != 0 && now-last < int64(mismatchLogEvery) {
+		return
+	}
+	if !b.mismatch.CompareAndSwap(last, now) {
+		return
+	}
+	b.logger.Error("параметры очереди не совпадают с существующей",
+		"queue_type", b.limits.QueueType, "replicas", b.limits.Replicas)
 }
 
 // DeleteQueue реализует delivery.Broker. Удаление отсутствующей очереди брокер не считает ошибкой.

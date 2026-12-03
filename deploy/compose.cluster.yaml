@@ -1,0 +1,77 @@
+# Кластерный вариант стенда: три узла RabbitMQ и реплика каждой очереди чата на каждом узле.
+# Подключается вторым файлом к основному, из папки project:
+#   docker compose -f deploy/compose.yaml -f deploy/compose.cluster.yaml up --build -d
+# Сервер выбирает трансформацию конфигурации server.cluster.yaml (CHAT_ENV=cluster): адреса трёх узлов и
+# три реплики очереди. Остановка с удалением данных — та же команда с down -v.
+
+# Общая часть узла. Перед запуском брокера обёртка копирует общий секрет узлов (cookie) из тома секретов
+# в свой том с правами 0400 — прежняя копия удаляется, иначе без прав root её нельзя перезаписать — и
+# собирает файл настроек: пароль из rabbitmq.conf тома секретов и строки обнаружения узлов кластера.
+# Сверка членства кворумных очередей добавляет недостающие реплики, когда узел возвращается.
+x-rabbit-node: &rabbit-node
+  user: "100:101"
+  environment:
+    RABBITMQ_CONFIG_FILE: /var/lib/rabbitmq/rabbitmq-cluster.conf
+  command:
+    - sh
+    - -c
+    - >-
+      rm -f /var/lib/rabbitmq/.erlang.cookie &&
+      cp /secrets/erlang_cookie /var/lib/rabbitmq/.erlang.cookie &&
+      chmod 400 /var/lib/rabbitmq/.erlang.cookie &&
+      { cat /secrets/rabbitmq.conf;
+      echo 'cluster_formation.peer_discovery_backend = classic_config';
+      echo 'cluster_formation.classic_config.nodes.1 = rabbit@rabbitmq';
+      echo 'cluster_formation.classic_config.nodes.2 = rabbit@rabbitmq-2';
+      echo 'cluster_formation.classic_config.nodes.3 = rabbit@rabbitmq-3';
+      echo 'quorum_queue.continuous_membership_reconciliation.enabled = true';
+      echo 'quorum_queue.continuous_membership_reconciliation.target_group_size = 3';
+      } > /var/lib/rabbitmq/rabbitmq-cluster.conf &&
+      exec docker-entrypoint.sh rabbitmq-server
+
+x-rabbit-extra: &rabbit-extra
+  <<: *rabbit-node
+  image: rabbitmq:4.1-alpine
+  restart: unless-stopped
+  depends_on:
+    init:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+    interval: 5s
+    timeout: 10s
+    retries: 30
+  # Порт наружу не открыт: к брокеру обращается только сервер.
+
+services:
+  # Узел 1 сохраняет имя службы, hostname и том обычного варианта.
+  rabbitmq:
+    <<: *rabbit-node
+
+  rabbitmq-2:
+    <<: *rabbit-extra
+    hostname: rabbitmq-2
+    volumes:
+      - rabbitdata-2:/var/lib/rabbitmq
+      - secrets:/secrets:ro
+
+  rabbitmq-3:
+    <<: *rabbit-extra
+    hostname: rabbitmq-3
+    volumes:
+      - rabbitdata-3:/var/lib/rabbitmq
+      - secrets:/secrets:ro
+
+  server:
+    environment:
+      CHAT_ENV: cluster
+    # Сервер сам перебирает узлы и ждёт брокера, поэтому достаточно запуска контейнеров.
+    depends_on:
+      rabbitmq-2:
+        condition: service_started
+      rabbitmq-3:
+        condition: service_started
+
+volumes:
+  rabbitdata-2:
+  rabbitdata-3:

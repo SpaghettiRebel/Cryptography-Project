@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"cryptochat/core/internal/stubcipher"
+	"cryptochat/core/algorithms"
+	"cryptochat/core/cipher"
 	"cryptochat/core/modes"
 )
 
@@ -19,35 +20,38 @@ func nonZeroTail(t *testing.T, n int) []byte {
 }
 
 func TestMatrix(t *testing.T) {
-	for _, keyBits := range []int{128, 192, 256} {
-		key := randomBytes(t, keyBits/8)
-		for _, mode := range modes.AllCipherModes {
-			for _, pad := range modes.AllPaddingModes {
-				for _, n := range []int{0, 1, 15, 16, 17} {
-					name := fmt.Sprintf("%d/%s/%s/%d", keyBits, mode, pad, n)
-					t.Run(name, func(t *testing.T) {
-						data := nonZeroTail(t, n)
-						c, err := stubcipher.New(keyBits)
-						if err != nil {
-							t.Fatal(err)
-						}
-						ctx, err := New(c, key, mode, pad)
-						if err != nil {
-							t.Fatal(err)
-						}
-						ct, err := ctx.Encrypt(data)
-						if err != nil {
-							t.Fatal(err)
-						}
-						pt, err := ctx.Decrypt(ct)
-						if err != nil || !bytes.Equal(pt, data) {
-							t.Fatalf("расшифрование: %x, %v", pt, err)
-						}
-					})
+	for _, alg := range []cipher.Algorithm{cipher.MAGENTA, cipher.RC6} {
+		for _, keyBits := range []int{128, 192, 256} {
+			key := randomBytes(t, keyBits/8)
+			for _, mode := range modes.AllCipherModes {
+				for _, pad := range modes.AllPaddingModes {
+					for _, n := range []int{0, 1, 15, 16, 17} {
+						name := fmt.Sprintf("%s/%d/%s/%s/%d", alg, keyBits, mode, pad, n)
+						t.Run(name, func(t *testing.T) {
+							data := nonZeroTail(t, n)
+							c, err := algorithms.New(alg, keyBits)
+							if err != nil {
+								t.Fatal(err)
+							}
+							ctx, err := New(c, key, mode, pad)
+							if err != nil {
+								t.Fatal(err)
+							}
+							ct, err := ctx.Encrypt(data)
+							if err != nil {
+								t.Fatal(err)
+							}
+							pt, err := ctx.Decrypt(ct)
+							if err != nil || !bytes.Equal(pt, data) {
+								t.Fatalf("расшифрование: %x, %v", pt, err)
+							}
+						})
+					}
 				}
 			}
 		}
 	}
+
 }
 
 func TestDifferentIVDifferentCiphertext(t *testing.T) {
@@ -59,7 +63,7 @@ func TestDifferentIVDifferentCiphertext(t *testing.T) {
 		}
 		var results [2][]byte
 		for i := range results {
-			c, err := stubcipher.New(128)
+			c, err := algorithms.New(cipher.RC6, 128)
 			if err != nil {
 				t.Fatal(err)
 			}

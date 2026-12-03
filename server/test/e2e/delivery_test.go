@@ -236,16 +236,18 @@ func TestDeliveryEndToEnd(t *testing.T) {
 	first := hex.EncodeToString(append([]byte(label), randomFragment(t, 1024)...))
 	second := hex.EncodeToString(randomFragment(t, 2048))
 	w.must(w.aliceFile, first+"\n\n"+second+"\r\n", "отправлено: 2", "send", id)
-	if got := w.queues(id, "messages"); len(got) != 1 || !slices.Contains(mapValues(got), "2") {
-		t.Fatalf("SC-001: очереди после отправки: %v", got)
-	}
+	waitUntil(t, "SC-001: два сообщения в очереди", 10*time.Second, func() bool {
+		got := w.queues(id, "messages")
+		return len(got) == 1 && slices.Contains(mapValues(got), "2")
+	})
 	out := w.must(w.bobFile, "", "", "recv", id, "2")
 	if lines := strings.Fields(out); len(lines) != 2 || lines[0] != first || lines[1] != second {
 		t.Fatalf("SC-001: получено не то: %d символов", len(out))
 	}
-	if got := w.queues(id, "messages"); !slices.Contains(mapValues(got), "0") {
-		t.Fatalf("SC-001: очередь после подтверждения: %v", got)
-	}
+	waitUntil(t, "SC-001: очередь опустела", 10*time.Second, func() bool {
+		got := w.queues(id, "messages")
+		return len(got) == 1 && slices.Contains(mapValues(got), "0")
+	})
 	// recv снимает подключение при завершении.
 	if w.peerConnected(w.aliceTok, rawID) {
 		t.Error("recv не снял подключение")
@@ -268,30 +270,7 @@ func TestDeliveryEndToEnd(t *testing.T) {
 
 	// SC-009: наибольший фрагмент формата при открытом потоке.
 	stream, cancelStream := w.openStream(w.bobTok, rawID)
-	var sendMax, deliverMax time.Duration
-	for i := 0; i < 20; i++ {
-		fragment := randomFragment(t, 53312)
-		ctx, cancel := callCtx()
-		start := time.Now()
-		_, err := w.delivery.SendFragment(bearer(ctx, w.aliceTok), &apiv1.SendFragmentRequest{ChatId: rawID, Fragment: fragment})
-		sendTime := time.Since(start)
-		cancel()
-		if err != nil {
-			t.Fatal(err)
-		}
-		ev, err := stream.Recv()
-		deliverTime := time.Since(start)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if string(ev.GetFragment().GetFragment()) != string(fragment) {
-			t.Fatal("SC-009: фрагмент изменился")
-		}
-		if err := ack(stream, ev.GetFragment().GetDeliveryId()); err != nil {
-			t.Fatal(err)
-		}
-		sendMax, deliverMax = max(sendMax, sendTime), max(deliverMax, deliverTime)
-	}
+	sendMax, deliverMax := w.largestFragmentTimes(stream, rawID)
 	t.Logf("SC-009: отправка не дольше %v, доставка не дольше %v", sendMax, deliverMax)
 	if sendMax > 200*time.Millisecond {
 		t.Errorf("SC-009: отправка %v", sendMax)
@@ -457,6 +436,37 @@ func TestDeliveryEndToEnd(t *testing.T) {
 	if strings.Contains(dump, hex.EncodeToString([]byte(label))) || strings.Contains(dump, label) {
 		t.Error("база содержит метку фрагмента")
 	}
+}
+
+// largestFragmentTimes 20 раз отправляет наибольший фрагмент формата при открытом потоке получателя и
+// возвращает наибольшие времена отправки и доставки.
+func (w *world) largestFragmentTimes(stream apiv1.Delivery_ReceiveFragmentsClient, rawID []byte) (sendMax, deliverMax time.Duration) {
+	w.t.Helper()
+	t := w.t
+	for i := 0; i < 20; i++ {
+		fragment := randomFragment(t, 53312)
+		ctx, cancel := callCtx()
+		start := time.Now()
+		_, err := w.delivery.SendFragment(bearer(ctx, w.aliceTok), &apiv1.SendFragmentRequest{ChatId: rawID, Fragment: fragment})
+		sendTime := time.Since(start)
+		cancel()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ev, err := stream.Recv()
+		deliverTime := time.Since(start)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(ev.GetFragment().GetFragment()) != string(fragment) {
+			t.Fatal("SC-009: фрагмент изменился")
+		}
+		if err := ack(stream, ev.GetFragment().GetDeliveryId()); err != nil {
+			t.Fatal(err)
+		}
+		sendMax, deliverMax = max(sendMax, sendTime), max(deliverMax, deliverTime)
+	}
+	return sendMax, deliverMax
 }
 
 // waitForDelivery ждёт, пока отправка снова заработает: сервер переподключается к брокеру сам.

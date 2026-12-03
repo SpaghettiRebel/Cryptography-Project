@@ -1,5 +1,3 @@
-//go:build devcipher
-
 package delivery
 
 import (

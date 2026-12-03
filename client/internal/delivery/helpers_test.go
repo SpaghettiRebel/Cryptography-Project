@@ -126,7 +126,7 @@ func newPair(t *testing.T, mode, pad, bits int) *pair {
 	return newPairAlg(t, cipher.RC6, mode, pad, bits)
 }
 
-// newPairAlg — пара с чатом на алгоритме alg (в сборке с devcipher — тестовая замена).
+// newPairAlg — пара с чатом на алгоритме alg.
 func newPairAlg(t *testing.T, alg cipher.Algorithm, mode, pad, bits int) *pair {
 	t.Helper()
 	srv := apitest.NewServer()

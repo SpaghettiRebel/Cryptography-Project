@@ -8,15 +8,53 @@
 |---|---|
 | Криптоядро `core`: режимы, набивки, Диффи–Хеллман, вывод ключа, формат сообщений | готово |
 | Сервер `server`: регистрация и вход, контакты, gRPC с TLS 1.3, Postgres, Docker Compose | готово |
-| Шифры MAGENTA и RC6 | не реализованы, ждём документацию к алгоритмам |
+| Развёртывание (3.13–3.14) | внедрение зависимостей, слои YAML и кластер из трёх брокеров |
+| Шифры MAGENTA и RC6 | реализованы на Go, ключи 128/192/256 бит |
 | Секретные чаты на сервере: создание, закрытие, подключение, обмен открытыми значениями | готово |
 | Передача шифротекста через RabbitMQ: отправка, поток получения, подтверждения, удаление очередей | готово |
 | Клиент на Wails (React, TypeScript, Go) с SQLite: вход, контакты, секретные чаты, согласование ключа | готова основа |
-| Клиент: ввод, шифрование и передача сообщений и файлов, история, прогресс и отмена | готово в сборке с тестовым шифром; в сдаваемой сборке отправка ждёт MAGENTA и RC6 |
+| Клиент: ввод, шифрование и передача сообщений и файлов, история, прогресс и отмена | работает с MAGENTA и RC6 |
+
+## Настройка сервера
+
+Сервер собирает зависимости через Uber Fx. Приоритет настроек возрастает от значений в коде к `server.yaml`, файлу `server.<CHAT_ENV>.yaml` и переменным `CHAT_*`. Для просмотра эффективной конфигурации выполните `docker compose -f deploy/compose.yaml exec server /server config`. Основной стенд использует один брокер. Для запуска трёх узлов с кворумными очередями выполните из корня репозитория:
+
+```sh
+docker compose -f deploy/compose.yaml -f deploy/compose.cluster.yaml up --build -d
+```
+
+Значения по умолчанию приведены в [server.yaml](server/configs/server.yaml). Пароли читаются из файлов.
+
+| Параметр | Обычный стенд | Назначение |
+|---|---|---|
+| broker.addresses | rabbitmq:5672 | адреса AMQP для переподключения |
+| broker.queue.type / replicas | quorum / 1 | тип очереди и число реплик |
+| delivery.publish_timeout | 5s | ожидание подтверждения публикации |
+| delivery.ack_timeout | 60s | ожидание подтверждения клиента |
+| shutdown.timeout | 10s | предел плавной остановки |
+
+### Кластер брокера
+
+```sh
+docker compose -f deploy/compose.yaml -f deploy/compose.cluster.yaml exec rabbitmq rabbitmqctl cluster_status
+docker compose -f deploy/compose.yaml -f deploy/compose.cluster.yaml exec rabbitmq rabbitmqctl list_queues name type members
+docker compose -f deploy/compose.yaml -f deploy/compose.cluster.yaml stop rabbitmq-2
+docker compose -f deploy/compose.yaml -f deploy/compose.cluster.yaml start rabbitmq-2
+```
+
+Кворум из трёх реплик выдерживает отказ одного узла. После переключения возможна повторная выдача неподтверждённого фрагмента. Число доступных узлов ограничивает начальное число реплик. Состав каждой очереди можно проверить командой list_queues.
+
+### Переход на кворумные очереди
+
+RabbitMQ фиксирует тип при создании очереди. Для сохранения старых очередей задайте серверу переменную `CHAT_BROKER_QUEUE_TYPE=classic` до закрытия старых чатов, затем переключите тип и создайте новые чаты. На одноразовом стенде полный сброс через `docker compose -f deploy/compose.yaml down -v` удаляет также базу и секреты. После сброса сертификат для клиента надо выбрать заново.
+
+Проверки адаптера для обоих типов очередей приведены ниже. Кластерный сценарий запускается из корня командой `go test -tags e2e -run TestClusterEndToEnd -timeout 30m ./server/test/e2e`.
 
 ## Стек
 
 Go 1.22, gRPC и Protobuf, Postgres, RabbitMQ, Docker Compose. Клиент: Wails v2.9.2, React 18 и TypeScript, локальная база SQLite без cgo (`modernc.org/sqlite`). Архитектура: модульный монолит.
+
+[Пояснительная записка в PDF](report/coursework.pdf) · [Версия для Word](report/coursework.docx)
 
 ## Структура
 
@@ -27,8 +65,8 @@ client/    оконный клиент на Wails: Go в internal/, интерф
 proto/     контракт gRPC
 integration/ тесты совместной работы криптоядра и сервера
 deploy/    Dockerfile и compose.yaml
-docs/      задание
-report/    пояснительная записка и результаты прогонов
+docs/      задание и первичные спецификации MAGENTA и RC6
+report/    пояснительная записка в форматах PDF и Word
 ```
 
 ## Запуск
@@ -79,15 +117,12 @@ docker compose -f deploy/compose.yaml down -v
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.9.2
 ```
 
-Сборка приложения (`client/build/bin/cryptochat.exe`); вариант с тегом `devcipher` подставляет тестовый шифр вместо отсутствующих MAGENTA и RC6 и только для разработки:
+Сборка приложения Windows с MAGENTA и RC6:
 
 ```bash
 sh client/scripts/build.sh
 ```
 
-```bash
-sh client/scripts/build.sh -tags devcipher
-```
 
 При первом запуске в настройках сервера указываются адрес `localhost:8443` и файл сертификата `deploy/certs/server.crt` (если приложение запущено из корня репозитория, путь подставляется сам). Данные клиента лежат в `%AppData%\cryptochat`; папку можно задать переменной `CRYPTOCHAT_HOME`, например чтобы запустить двух пользователей на одной машине:
 
@@ -106,7 +141,7 @@ CRYPTOCHAT_HOME="$(pwd -W)/out/bob" client/build/bin/cryptochat.exe &
 
 Если приём чата открыт на другом устройстве того же пользователя, это устройство показывает «приём на другом устройстве» и само поток не забирает; кнопка «Получать здесь» возвращает приём.
 
-В сдаваемой сборке без шифров MAGENTA и RC6 отправка недоступна с пояснением «Алгоритм чата не реализован в этой сборке»; принятый шифротекст сохраняется до сборки, где алгоритм есть. Все сценарии переписки проверяются сборкой с тегом `devcipher`.
+Обычная сборка поддерживает оба шифра. Оба клиента используют параметры, выбранные при создании чата.
 
 Ограничения:
 
@@ -128,7 +163,7 @@ cd core && go test ./...
 ```
 
 ```bash
-cd core && go test -tags devcipher ./...
+cd core && go test -race -short ./...
 ```
 
 ```bash
@@ -156,38 +191,38 @@ cd server && CHAT_TEST_POSTGRES_DSN="postgres://postgres:test@localhost:55432/po
 cd server && go test -tags e2e ./test/e2e -v -timeout 20m
 ```
 
-Два клиента с криптоядром передают текст и файл через настоящий брокер. Пока шифры MAGENTA и RC6 не реализованы, тест использует тестовый шифр из тега `devcipher`; в сдаваемую сборку он не входит:
-
-```bash
-cd integration && go test -tags e2e,devcipher ./... -v -timeout 20m
-```
-
-С одним тегом `e2e` запускается только проверка согласования ключа:
+Два клиента с криптоядром передают текст и файл через настоящий брокер. Тест доставки использует RC6-256 и вырабатывает ключ через Диффи — Хеллмана:
 
 ```bash
 cd integration && go test -tags e2e ./... -v -timeout 20m
 ```
 
-Клиент: быстрые тесты в сдаваемой сборке и со сборкой `devcipher`:
+Только согласование ключа можно проверить отдельно:
+
+```bash
+cd integration && go test -tags e2e -run TestKeyAgreementThroughServer ./... -v
+```
+
+Быстрые тесты клиента:
 
 ```bash
 cd client && go test -short ./...
 ```
 
 ```bash
-cd client && go test -short -tags devcipher ./...
+cd client && go test -race -short ./...
 ```
 
-Сквозные тесты клиента поднимают проект Compose `cryptochat-client-e2e` на порту 18445. Тесты переписки (тексты во всех режимах и набивках, файлы до 256 МиБ, сбои сервера и приложений, заполненная очередь, отмена, история) выполняются только с тестовым шифром:
+Сквозные тесты клиента поднимают проект Compose `cryptochat-client-e2e` на порту 18445. Тесты переписки (тексты во всех режимах и набивках, файлы до 256 МиБ, сбои сервера и приложений, заполненная очередь, отмена, история) выполняются на выбранном алгоритме чата:
 
 ```bash
-cd client && go test -tags e2e,devcipher ./internal/e2e -v -timeout 40m
+cd client && go test -tags e2e ./internal/e2e -v -timeout 40m
 ```
 
-С одним тегом `e2e` выполняются тесты входа, контактов, чатов и согласования ключа:
+Отдельная проверка входа:
 
 ```bash
-cd client && go test -tags e2e ./internal/e2e -v -timeout 20m
+cd client && go test -tags e2e ./internal/e2e -run TestAccounts -v -timeout 20m
 ```
 
 Сборка и тесты интерфейса в контейнере:

@@ -1,0 +1,57 @@
+# Базовые параметры сервера. В образе файл лежит в /etc/cryptochat/server.yaml.
+# Порядок слоёв: значения по умолчанию в коде, этот файл, файл варианта server.<CHAT_ENV>.yaml,
+# переменные окружения CHAT_*. Итог с источником каждого значения печатает команда «server config».
+# Пароли здесь не задаются: только пути к файлам с ними.
+
+# Адрес приёма соединений клиентов.
+listen: ":8443"
+# Адрес, по которому команда healthcheck проверяет готовность изнутри контейнера.
+health_addr: "localhost:8443"
+# Уровень журнала: debug, info, warn, error.
+log_level: info
+
+tls:
+  cert: /secrets/server.crt
+  key: /secrets/server.key
+
+# Параметры команды init: где создать секреты, куда положить открытый сертификат, владелец ключа.
+secrets:
+  dir: /secrets
+  certs_out: /certs
+  owner: 65532
+
+database:
+  host: postgres
+  name: cryptochat
+  user: cryptochat
+  password_file: /secrets/db_password
+  # Сколько ждать базу при запуске (от 1s до 10m).
+  startup_timeout: 60s
+
+broker:
+  # Адреса узлов брокера; при потере соединения сервер перебирает их по кругу.
+  addresses: [rabbitmq:5672]
+  user: cryptochat
+  password_file: /secrets/rabbitmq_password
+  queue:
+    # quorum — реплицируемая очередь, classic — прежняя классическая.
+    type: quorum
+    # Число членов кворумной очереди, не больше числа узлов (1–9; у classic только 1).
+    replicas: 1
+    # Пределы очереди одного получателя: число фрагментов и объём в байтах.
+    max_length: 4096
+    max_length_bytes: 67108864
+
+delivery:
+  # Сколько ждать подтверждения фрагмента клиентом.
+  ack_timeout: 60s
+  # Как часто поток сверяет состояние чата и сессии.
+  check_interval: 2s
+  # Как часто удаляются очереди закрытых чатов.
+  cleanup_interval: 1s
+  # Общий предел работы с брокером при отправке одного фрагмента.
+  publish_timeout: 5s
+
+shutdown:
+  # Предел плавной остановки сетевого сервера (от 1s до 11s).
+  timeout: 10s

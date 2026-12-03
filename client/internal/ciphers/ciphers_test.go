@@ -8,47 +8,18 @@ import (
 	"cryptochat/core/cipher"
 )
 
-// Ожидание выводится из состава core/algorithms и тега сборки, а не зашито: когда появятся настоящие
-// MAGENTA и RC6, тест пройдёт по другой ветке без правок.
 func TestInfoFollowsBuild(t *testing.T) {
 	for _, a := range []cipher.Algorithm{cipher.MAGENTA, cipher.RC6} {
-		info := Info(a)
-		real := slices.Contains(algorithms.Available(), a)
-		switch {
-		case real:
-			if !info.Available || info.Substitute || info.Note != "" {
-				t.Errorf("%s: настоящая реализация, получено %+v", a, info)
-			}
-		case DevBuild:
-			if !info.Available || !info.Substitute || info.Note == "" {
-				t.Errorf("%s: сборка devcipher, получено %+v", a, info)
-			}
-		default:
-			if info.Available || info.Substitute || info.Note == "" {
-				t.Errorf("%s: сдаваемая сборка, получено %+v", a, info)
-			}
+		if !slices.Contains(algorithms.Available(), a) || Info(a) != (Status{Available: true}) {
+			t.Fatalf("шифр %s недоступен", a)
 		}
 		impl, err := Resolve(a)
-		switch {
-		case real:
-			if err != nil || impl != a {
-				t.Errorf("Resolve(%s) = %v, %v", a, impl, err)
-			}
-		case DevBuild:
-			if err != nil || impl == a {
-				t.Errorf("Resolve(%s) = %v, %v; ожидалась подстановка", a, impl, err)
-			}
-			if _, err := algorithms.New(impl, 128); err != nil {
-				t.Errorf("подстановка не создаётся: %v", err)
-			}
-		default:
-			if err == nil {
-				t.Errorf("Resolve(%s) без реализации успешен", a)
-			}
+		if impl != a || err != nil {
+			t.Fatalf("Resolve(%s): %v %v", a, impl, err)
 		}
 	}
-	if Info(cipher.Algorithm(9)).Available {
-		t.Fatal("неизвестный алгоритм доступен")
+	if _, err := Resolve(cipher.Algorithm(255)); err != ErrUnavailable {
+		t.Fatal(err)
 	}
 }
 

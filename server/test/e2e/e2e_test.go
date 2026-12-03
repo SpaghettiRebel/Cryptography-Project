@@ -33,10 +33,14 @@ const (
 )
 
 type stack struct {
-	t        *testing.T
-	certs    string
-	compose  string
-	addr     string
+	t       *testing.T
+	certs   string
+	compose string
+	addr    string
+	// project, port и extra задают другой стенд; пустые значения — обычный вариант.
+	project  string
+	port     string
+	extra    []string
 	conn     *grpc.ClientConn
 	accounts apiv1.AccountsClient
 	contacts apiv1.ContactsClient
@@ -44,9 +48,16 @@ type stack struct {
 }
 
 func (s *stack) run(args ...string) (string, error) {
-	base := []string{"compose", "-p", project, "-f", s.compose}
+	name, published := project, port
+	if s.project != "" {
+		name, published = s.project, s.port
+	}
+	base := []string{"compose", "-p", name, "-f", s.compose}
+	for _, f := range s.extra {
+		base = append(base, "-f", f)
+	}
 	cmd := exec.Command("docker", append(base, args...)...)
-	cmd.Env = append(os.Environ(), "CHAT_PUBLIC_PORT="+port, "CHAT_CERTS_DIR="+s.certs)
+	cmd.Env = append(os.Environ(), "CHAT_PUBLIC_PORT="+published, "CHAT_CERTS_DIR="+s.certs)
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }

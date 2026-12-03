@@ -1,0 +1,6 @@
+# Кластерный вариант стенда (CHAT_ENV=cluster): три узла брокера, реплика очереди на каждом.
+# Остальные параметры берутся из server.yaml.
+broker:
+  addresses: [rabbitmq:5672, rabbitmq-2:5672, rabbitmq-3:5672]
+  queue:
+    replicas: 3

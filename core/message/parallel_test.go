@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"cryptochat/core/internal/stubcipher"
+	"cryptochat/core/algorithms"
+	"cryptochat/core/cipher"
 	"cryptochat/core/modes"
 	"cryptochat/core/protocol"
 )
@@ -60,7 +61,8 @@ func TestParallelSpeedup(t *testing.T) {
 		t.Skipf("нужно 4 и более ядер, доступно %d", runtime.GOMAXPROCS(0))
 	}
 	p := testParams(t, modes.CTR, modes.PKCS7)
-	c, err := stubcipher.NewWithLoad(128, 400)
+	p.Settings.Algorithm = cipher.MAGENTA
+	c, err := algorithms.New(p.Settings.Algorithm, p.Settings.KeyBits)
 	if err != nil {
 		t.Fatal(err)
 	}

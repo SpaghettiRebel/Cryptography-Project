@@ -23,6 +23,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -93,9 +94,12 @@ func run(m *testing.M) (int, error) {
 	return code, nil
 }
 
-func runCompose(args ...string) (string, error) {
+func runCompose(args ...string) (string, error) { return runComposeInput("", args...) }
+
+func runComposeInput(input string, args ...string) (string, error) {
 	cmd := exec.Command("docker", append([]string{"compose", "-p", project, "-f", compose}, args...)...)
 	cmd.Env = append(os.Environ(), "CHAT_PUBLIC_PORT="+port, "CHAT_CERTS_DIR="+certsDir)
+	cmd.Stdin = strings.NewReader(input)
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }

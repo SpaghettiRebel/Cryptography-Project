@@ -1,10 +1,8 @@
-//go:build devcipher
-
 package service
 
 import (
 	"encoding/hex"
-	"os"
+
 	"path/filepath"
 	"testing"
 	"time"
@@ -127,12 +125,7 @@ func TestHistoryAndUnread(t *testing.T) {
 func TestFileLimitExact(t *testing.T) {
 	_, a, _, _, hexID := readyChat(t, 2, 3)
 	path := filepath.Join(t.TempDir(), "ровно.bin")
-	f, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = f.Truncate(delivery.MaxFile)
-	_ = f.Close()
+	sizedTestFile(t, path, delivery.MaxFile)
 	v, err := a.svc.SendFile(hexID, path)
 	if err != nil {
 		t.Fatalf("256 МиБ: %v", err)

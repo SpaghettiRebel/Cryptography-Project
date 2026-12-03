@@ -60,7 +60,6 @@ func (a *App) smoke() error {
 	report := smokeReport{
 		Frontend:   "ready",
 		Algorithms: optionsView(ciphers.Options()).Algorithms,
-		DevCipher:  ciphers.DevBuild,
 	}
 	write := func() error {
 		raw, err := json.Marshal(report)

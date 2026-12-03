@@ -3,14 +3,6 @@ import { expect, test, vi } from "vitest";
 import * as W from "../test/wails";
 import CreateChatDialog from "./CreateChatDialog";
 
-const devOptions = {
-  ...W.defaultOptions,
-  algorithms: [
-    { id: "MAGENTA", available: true, substitute: true, note: "тестовый шифр вместо MAGENTA, только для разработки" },
-    { id: "RC6", available: true, substitute: true, note: "тестовый шифр вместо RC6, только для разработки" },
-  ],
-};
-
 const mixedOptions = {
   ...W.defaultOptions,
   algorithms: [
@@ -34,15 +26,16 @@ test("недоступный алгоритм неактивен с поясне
   expect(select("padding-select").value).toBe("PKCS7");
 });
 
-test("пометка подстановки тестового шифра", async () => {
-  W.ChatOptions.mockImplementation(async () => devOptions);
+test("обычная сборка предлагает оба шифра без подстановки", async () => {
+  W.ChatOptions.mockImplementation(async () => W.defaultOptions);
   render(<CreateChatDialog contacts={["bob"]} onClose={() => undefined} onOpenContacts={() => undefined} />);
   await waitFor(() => expect(select("algorithm-select").value).toBe("MAGENTA"));
-  expect(screen.getByTestId("substitute-note").textContent).toContain("тестовый шифр вместо MAGENTA");
+  expect(screen.queryByTestId("substitute-note")).toBeNull();
+  expect((screen.getByRole("option", {name: "RC6"}) as HTMLOptionElement).disabled).toBe(false);
 });
 
 test("предупреждения ECB и Zeros не блокируют создание", async () => {
-  W.ChatOptions.mockImplementation(async () => devOptions);
+  W.ChatOptions.mockImplementation(async () => W.defaultOptions);
   W.CreateChat.mockImplementation(async () => ({ id: "a".repeat(32) }));
   const close = vi.fn();
   render(<CreateChatDialog contacts={["bob"]} onClose={close} onOpenContacts={() => undefined} />);
@@ -60,6 +53,7 @@ test("предупреждения ECB и Zeros не блокируют созд
 });
 
 test("без доступных алгоритмов кнопка «Создать» неактивна с пояснением", async () => {
+  W.ChatOptions.mockImplementation(async () => ({ ...W.defaultOptions, algorithms: [] }));
   render(<CreateChatDialog contacts={["bob"]} onClose={() => undefined} onOpenContacts={() => undefined} />);
   await waitFor(() => expect(screen.getByTestId("no-algorithms")).toBeTruthy());
   expect((screen.getByRole("button", { name: "Создать" }) as HTMLButtonElement).disabled).toBe(true);
@@ -67,7 +61,7 @@ test("без доступных алгоритмов кнопка «Создат
 });
 
 test("ошибка сервера показывается в диалоге с подсветкой поля", async () => {
-  W.ChatOptions.mockImplementation(async () => devOptions);
+  W.ChatOptions.mockImplementation(async () => W.defaultOptions);
   W.CreateChat.mockImplementation(async () => {
     throw W.goError("NOT_CONTACT", "Пользователь больше не ваш контакт");
   });
