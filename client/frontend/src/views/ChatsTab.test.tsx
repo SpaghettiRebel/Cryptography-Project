@@ -61,11 +61,11 @@ test("пустой список — подсказка", () => {
   expect(screen.getByTestId("chats-empty").textContent).toContain("Создайте чат с контактом");
 });
 
-test("закрытие с подтверждением", async () => {
+test("завершение чата с подтверждением", async () => {
   withSnapshot({ chats: [chat({})] });
   render(<ChatsTab onOpenContacts={() => undefined} />);
-  fireEvent.click(screen.getByRole("button", { name: "Закрыть чат" }));
-  expect(screen.getByTestId("confirm-text").textContent).toBe("Чат будет закрыт для обоих участников, ключ удалён с устройства");
+  fireEvent.click(screen.getByRole("button", { name: "Завершить чат" }));
+  expect(screen.getByTestId("confirm-text").textContent).toBe("Чат будет завершён для обоих участников, ключ удалён с устройства");
   expect(W.CloseChat).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId("confirm-ok"));
   await waitFor(() => expect(W.CloseChat).toHaveBeenCalledWith("0123456789abcdef0123456789abcdef"));
@@ -92,7 +92,7 @@ test("тексты всех состояний ключа", () => {
   const states: KeyState[] = ["NONE", "WAITING_SELF", "WAITING_PEER", "READY", "KEY_LOST", "PEER_VALUE_INVALID"];
   for (const s of states) expect(keyStateText[s]).toBeTruthy();
   expect(keyStateText.READY).toBe("ключ согласован");
-  expect(keyStateText.KEY_LOST).toBe("ключ на этом устройстве получить нельзя: закройте чат и создайте новый");
+  expect(keyStateText.KEY_LOST).toBe("ключ на этом устройстве получить нельзя: завершите чат и создайте новый");
 });
 
 test("«Подключиться» и «Отключиться» по состоянию", async () => {
@@ -110,7 +110,7 @@ test("«Подключиться» и «Отключиться» по состо
   expect(second.getByTestId("chat-key").textContent).toBe("ключ согласован");
 });
 
-test("все состояния ключа показываются текстом, у KEY_LOST и PEER_VALUE_INVALID — подсказка закрыть чат", () => {
+test("все состояния ключа показываются текстом, у KEY_LOST и PEER_VALUE_INVALID — подсказка завершить чат", () => {
   const states: KeyState[] = ["NONE", "WAITING_SELF", "WAITING_PEER", "READY", "KEY_LOST", "PEER_VALUE_INVALID"];
   withSnapshot({ chats: states.map((s, i) => chat({ id: String(i).repeat(32), keyState: s })) });
   render(<ChatsTab onOpenContacts={() => undefined} />);
@@ -118,11 +118,11 @@ test("все состояния ключа показываются тексто
   states.forEach((s, i) => {
     expect(items[i].getByTestId("chat-key").textContent).toBe(keyStateText[s]);
     const hint = items[i].queryByTestId("chat-key-hint");
-    if (s === "KEY_LOST" || s === "PEER_VALUE_INVALID") expect(hint?.textContent).toContain("Закройте этот чат");
+    if (s === "KEY_LOST" || s === "PEER_VALUE_INVALID") expect(hint?.textContent).toContain("Завершите этот чат");
     else expect(hint).toBeNull();
   });
   expect(keyStateText.WAITING_SELF).toBe("публикация значения…");
-  expect(keyStateText.PEER_VALUE_INVALID).toBe("собеседник прислал недопустимое значение: закройте чат");
+  expect(keyStateText.PEER_VALUE_INVALID).toBe("собеседник прислал недопустимое значение: завершите чат");
 });
 
 test("значок новых сообщений и состояние приёма словами", () => {
@@ -164,8 +164,8 @@ test("нажатие на чат открывает окно переписки 
   expect(screen.getAllByTestId("chat-item")).toHaveLength(1);
 });
 
-test("раздел «Закрытые чаты» внизу вкладки", () => {
+test("раздел «Завершённые» внизу вкладки", () => {
   withSnapshot({});
   render(<ChatsTab onOpenContacts={() => undefined} />);
-  expect(screen.getByTestId("closed-toggle").textContent).toContain("Закрытые чаты");
+  expect(screen.getByTestId("closed-toggle").textContent).toContain("Завершённые");
 });

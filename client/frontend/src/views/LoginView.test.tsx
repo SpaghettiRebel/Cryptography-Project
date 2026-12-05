@@ -13,7 +13,6 @@ test("вкладки «Вход» и «Регистрация» и подска�
   expect(screen.getByRole("tab", { name: "Регистрация" })).toBeTruthy();
   expect(screen.getByTestId("login-hint").textContent).toContain("3–32");
   expect(screen.getByTestId("password-hint").textContent).toContain("8");
-  await waitFor(() => expect(screen.getByTestId("server-line").textContent).toContain("localhost:8443"));
 });
 
 test("ошибка с field подсвечивает поле, логин сохраняется", async () => {
@@ -81,8 +80,8 @@ test("недавние логины подставляются", async () => {
   expect((screen.getByTestId("login-input") as HTMLInputElement).value).toBe("carol");
 });
 
-test("кнопка «Настройки сервера» открывает настройки", () => {
+test("на экране входа нет адреса и настроек сервера", () => {
   render(<LoginView />);
-  fireEvent.click(screen.getByRole("button", { name: "Настройки сервера" }));
-  expect(getState().screen).toBe("settings");
+  expect(screen.queryByTestId("server-line")).toBeNull();
+  expect(screen.queryByText("Настройки сервера")).toBeNull();
 });

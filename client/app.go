@@ -66,26 +66,6 @@ func (a *App) GetSettings() (s Settings, err error) {
 	return settingsView(v), err
 }
 
-func (a *App) SaveSettings(in Settings) (s Settings, err error) {
-	defer a.guard(&err)
-	v, err := a.svc.SaveSettings(settingsModel(in))
-	return settingsView(v), err
-}
-
-// ChooseCertificate открывает стандартный диалог выбора файла; отмена — пустая строка.
-func (a *App) ChooseCertificate() (path string, err error) {
-	defer a.guard(&err)
-	ctx := a.context()
-	if ctx == nil {
-		// Без контекста окна runtime Wails завершает процесс, а не паникует.
-		return "", apperr.New(apperr.Internal)
-	}
-	return runtime.OpenFileDialog(ctx, runtime.OpenDialogOptions{
-		Title:   "Сертификат сервера",
-		Filters: []runtime.FileFilter{{DisplayName: "Сертификат (*.crt, *.pem)", Pattern: "*.crt;*.pem"}},
-	})
-}
-
 func (a *App) CheckServer() (err error) {
 	defer a.guard(&err)
 	return a.svc.CheckServer()

@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/x509"
-	"os"
 
 	"cryptochat/client/internal/apperr"
 	"cryptochat/client/internal/keyagree"
@@ -52,6 +51,9 @@ func (s *Service) settingsLocked() bool {
 		return false
 	}
 	st, err := profile.Load(s.cfg.Root)
+	if s.cfg.FixedVPS {
+		st.UseVPS()
+	}
 	s.settings, s.loaded = st, true
 	if err != nil {
 		s.log.Printf("настройки: файл повреждён, используются значения по умолчанию")
@@ -78,7 +80,7 @@ func certDigest(path string) [sha256.Size]byte {
 	if path == "" {
 		return [sha256.Size]byte{}
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := profile.ReadCertificate(path)
 	if err != nil {
 		return [sha256.Size]byte{}
 	}
@@ -86,7 +88,7 @@ func certDigest(path string) [sha256.Size]byte {
 }
 
 func checkCertificate(path string) error {
-	raw, err := os.ReadFile(path)
+	raw, err := profile.ReadCertificate(path)
 	if err != nil || !x509.NewCertPool().AppendCertsFromPEM(raw) {
 		return apperr.New(apperr.CertFile)
 	}
@@ -97,6 +99,9 @@ func checkCertificate(path string) error {
 // файла по тому же пути пересоздаёт соединение; открытая сессия при этом завершается, потому что профиль
 // привязан к адресу.
 func (s *Service) SaveSettings(in profile.Settings) (profile.Settings, error) {
+	if s.cfg.FixedVPS {
+		in.UseVPS()
+	}
 	if err := profile.ValidateAddress(in.ServerAddress); err != nil {
 		return profile.Settings{}, err
 	}

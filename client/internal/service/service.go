@@ -26,6 +26,7 @@ const DefaultInterval = 2 * time.Second
 
 // Config — зависимости сервиса. Пустые поля получают рабочие значения.
 type Config struct {
+	FixedVPS  bool                                                  // Настольный клиент всегда использует встроенный адрес и сертификат.
 	Root      string                                                // корень данных; пусто — profile.Root()
 	Dial      func(address, certPath string) (rpcclient.API, error) // соединение с сервером
 	OpenStore func(path string) (*localdb.DB, error)                // открытие базы профиля

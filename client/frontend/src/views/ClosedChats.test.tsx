@@ -6,7 +6,7 @@ import ClosedChats from "./ClosedChats";
 
 const closed = { id: CHAT, peer: "carol", algorithm: "MAGENTA", keyBits: 128, cipherMode: "ECB", padding: "ZEROS", createdAt: 1, closedAt: 2, messageCount: 4 };
 
-test("раздел свёрнут, раскрытие загружает закрытые чаты, «История» открывает ленту", async () => {
+test("раздел свёрнут, раскрытие загружает завершённые чаты, «История» открывает ленту", async () => {
   W.ListClosedChats.mockResolvedValue([closed]);
   const onHistory = vi.fn();
   render(<ClosedChats onHistory={onHistory} />);

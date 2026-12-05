@@ -18,10 +18,6 @@ export function CheckServer() {
   return window['go']['main']['App']['CheckServer']();
 }
 
-export function ChooseCertificate() {
-  return window['go']['main']['App']['ChooseCertificate']();
-}
-
 export function CloseChat(arg1) {
   return window['go']['main']['App']['CloseChat'](arg1);
 }
@@ -96,10 +92,6 @@ export function RetryDecrypt(arg1) {
 
 export function SaveFile(arg1) {
   return window['go']['main']['App']['SaveFile'](arg1);
-}
-
-export function SaveSettings(arg1) {
-  return window['go']['main']['App']['SaveSettings'](arg1);
 }
 
 export function SendContactRequest(arg1) {

@@ -3,6 +3,7 @@ package profile
 
 import (
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -22,6 +23,23 @@ const (
 	// defaultCert — копия сертификата, которую пишет deploy/compose.yaml при запуске из папки проекта.
 	defaultCert = "deploy/certs/server.crt"
 )
+
+//go:embed vps.crt
+var vpsCertificate string
+
+const builtInCertificate = "Встроенный сертификат VPS"
+
+func (s *Settings) UseVPS() {
+	s.ServerAddress = "109.69.63.188:8443"
+	s.CertificatePath = builtInCertificate
+}
+
+func ReadCertificate(path string) ([]byte, error) {
+	if path == builtInCertificate {
+		return []byte(vpsCertificate), nil
+	}
+	return os.ReadFile(path)
+}
 
 // Settings — настройки компьютера. Пароля, токена и ключей здесь нет.
 type Settings struct {

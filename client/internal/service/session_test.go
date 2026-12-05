@@ -441,3 +441,19 @@ func TestConcurrentLogins(t *testing.T) {
 		t.Fatalf("цикл синхронизации остался после выхода: %d → %d вызовов", n, m)
 	}
 }
+
+func TestFixedVPSOverridesOldSettings(t *testing.T) {
+	root := t.TempDir()
+	old := profile.Settings{ServerAddress: "localhost:8443", CertificatePath: "missing.crt", RecentLogins: []string{"alice"}}
+	if err := profile.Save(root, old); err != nil {
+		t.Fatal(err)
+	}
+	svc := New(Config{Root: root, FixedVPS: true})
+	got, err := svc.GetSettings()
+	if err != nil || got.ServerAddress != "109.69.63.188:8443" || got.CertificatePath == old.CertificatePath || len(got.RecentLogins) != 1 || got.RecentLogins[0] != "alice" {
+		t.Fatal(got, err)
+	}
+	if err := checkCertificate(got.CertificatePath); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -44,7 +44,7 @@ test("offline: серверные действия неактивны с под�
   const off = item.getByRole("button", { name: "Отключиться" }) as HTMLButtonElement;
   expect(off.disabled).toBe(true);
   expect(off.title).toBe("нет связи с сервером");
-  expect((item.getByRole("button", { name: "Закрыть чат" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((item.getByRole("button", { name: "Завершить чат" }) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByRole("button", { name: "Новый чат" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole("tab", { name: /Контакты/ }));
   expect((screen.getByRole("button", { name: "Удалить" }) as HTMLButtonElement).disabled).toBe(true);
@@ -65,7 +65,7 @@ test("notice показывается и закрывается; не ошибк
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
     render(<App />);
-    act(() => W.emit("notice", { kind: "info", code: "CHAT_CLOSED_BY_PEER", message: "Чат с bob закрыт собеседником" }));
+    act(() => W.emit("notice", { kind: "info", code: "CHAT_CLOSED_BY_PEER", message: "Чат с bob завершён собеседником" }));
     act(() => W.emit("notice", { kind: "error", code: "INTERNAL", message: "Внутренняя ошибка клиента" }));
     expect(screen.getAllByTestId("notice")).toHaveLength(2);
     act(() => {

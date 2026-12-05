@@ -105,10 +105,6 @@ func settingsView(s profile.Settings) Settings {
 	return out
 }
 
-func settingsModel(s Settings) profile.Settings {
-	return profile.Settings{ServerAddress: s.ServerAddress, CertificatePath: s.CertificatePath, RecentLogins: s.RecentLogins}
-}
-
 func chatView(c service.ChatInfo) ChatView {
 	return ChatView{
 		ID:            hex.EncodeToString(c.ID[:]),

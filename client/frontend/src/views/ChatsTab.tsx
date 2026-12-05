@@ -14,8 +14,8 @@ export const keyStateText: Record<KeyState, string> = {
   WAITING_SELF: "публикация значения…",
   WAITING_PEER: "ждём собеседника",
   READY: "ключ согласован",
-  KEY_LOST: "ключ на этом устройстве получить нельзя: закройте чат и создайте новый",
-  PEER_VALUE_INVALID: "собеседник прислал недопустимое значение: закройте чат",
+  KEY_LOST: "ключ на этом устройстве получить нельзя: завершите чат и создайте новый",
+  PEER_VALUE_INVALID: "собеседник прислал недопустимое значение: завершите чат",
 };
 
 const modeTitle: Record<string, string> = { RANDOM_DELTA: "Random Delta" };
@@ -71,7 +71,7 @@ function ChatItem({ chat, offline, onClose, onOpen }: ItemProps) {
         </div>
         {broken && (
           <div className="hint" data-testid="chat-key-hint">
-            Закройте этот чат и создайте новый.
+            Завершите этот чат и создайте новый.
           </div>
         )}
         {chat.algorithmNote && (
@@ -91,7 +91,7 @@ function ChatItem({ chat, offline, onClose, onOpen }: ItemProps) {
         </button>
       )}
       <button type="button" className="danger" disabled={busy || offline} title={offline ? OFFLINE_HINT : undefined} onClick={() => onClose(chat)}>
-        Закрыть чат
+        Завершить чат
       </button>
     </li>
   );
@@ -112,7 +112,8 @@ export default function ChatsTab({ onOpenContacts }: { onOpenContacts: () => voi
 
   return (
     <section className="chats">
-      <div className="row">
+      <div className="chats-toolbar">
+        <h1>Активные чаты</h1>
         <button type="button" className="primary" disabled={offline} title={offline ? OFFLINE_HINT : undefined} onClick={() => setCreating(true)}>
           Новый чат
         </button>
@@ -120,7 +121,7 @@ export default function ChatsTab({ onOpenContacts }: { onOpenContacts: () => voi
       <ul className="list">
         {snapshot.chats.length === 0 && (
           <li className="hint" data-testid="chats-empty">
-            Создайте чат с контактом: кнопка «Новый чат»
+            Создайте чат с контактом, чтобы начать переписку.
           </li>
         )}
         {snapshot.chats.map((c) => (
@@ -131,9 +132,9 @@ export default function ChatsTab({ onOpenContacts }: { onOpenContacts: () => voi
       {creating && <CreateChatDialog contacts={snapshot.contacts} onClose={() => setCreating(false)} onOpenContacts={onOpenContacts} />}
       {closing && (
         <ConfirmDialog
-          title={`Закрыть чат с ${closing.peer}?`}
-          text="Чат будет закрыт для обоих участников, ключ удалён с устройства"
-          confirmLabel="Закрыть чат"
+          title={`Завершить чат с ${closing.peer}?`}
+          text="Чат будет завершён для обоих участников, ключ удалён с устройства"
+          confirmLabel="Завершить чат"
           busy={close.busy}
           error={close.error?.message}
           onCancel={() => {

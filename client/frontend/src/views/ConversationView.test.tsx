@@ -50,7 +50,7 @@ test("при offline отправка не блокируется", () => {
   expect((screen.getByTestId("composer-send") as HTMLButtonElement).disabled).toBe(false);
 });
 
-test("история закрытого чата — только чтение", async () => {
+test("история завершённого чата — только чтение", async () => {
   withChats([]);
   W.ListMessages.mockResolvedValueOnce({ messages: [msg({ seq: 1, direction: "out", state: "SENDING", cancellable: true })], hasMore: false });
   render(
@@ -61,7 +61,7 @@ test("история закрытого чата — только чтение",
     />,
   );
   await waitFor(() => expect(screen.getAllByTestId("message")).toHaveLength(1));
-  expect(screen.getByTestId("conversation-closed").textContent).toBe("Чат закрыт");
+  expect(screen.getByTestId("conversation-closed").textContent).toBe("Чат завершён");
   expect(screen.queryByTestId("composer")).toBeNull();
   expect(screen.queryByTestId("message-cancel")).toBeNull();
   expect(W.MarkRead).not.toHaveBeenCalled();

@@ -5,7 +5,6 @@ import { onMessages, onProgress, resetFeeds } from "./messages";
 import { applySnapshot, emptySnapshot, getState, pushNotice, setState, useStore } from "./store";
 import LoginView from "./views/LoginView";
 import MainView from "./views/MainView";
-import SettingsView from "./views/SettingsView";
 
 export default function App() {
   const screen = useStore((s) => s.screen);
@@ -45,8 +44,8 @@ export default function App() {
 
   return (
     <div className="app">
+      <header className="brand"><img src="/upicon.png" width="32" height="32" alt="" /> Upicon</header>
       {screen === "login" && <LoginView />}
-      {screen === "settings" && <SettingsView />}
       {screen === "main" && <MainView />}
       <Notices />
     </div>

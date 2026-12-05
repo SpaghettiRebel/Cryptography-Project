@@ -10,8 +10,6 @@ export function ChatOptions():Promise<main.ChatOptions>;
 
 export function CheckServer():Promise<void>;
 
-export function ChooseCertificate():Promise<string>;
-
 export function CloseChat(arg1:string):Promise<void>;
 
 export function ConnectChat(arg1:string):Promise<main.ChatView>;
@@ -49,8 +47,6 @@ export function RemoveContact(arg1:string):Promise<void>;
 export function RetryDecrypt(arg1:number):Promise<main.MessageView>;
 
 export function SaveFile(arg1:number):Promise<string>;
-
-export function SaveSettings(arg1:main.Settings):Promise<main.Settings>;
 
 export function SendContactRequest(arg1:string):Promise<main.ContactResult>;
 

@@ -73,8 +73,8 @@ func TestEveryMethodGuarded(t *testing.T) {
 			t.Errorf("%s: guard получает не &err", fn.Name.Name)
 		}
 	}
-	if count != 28 {
-		t.Fatalf("методов App: %d, по контракту 28", count)
+	if count != 26 {
+		t.Fatalf("методов App: %d, по контракту 26", count)
 	}
 }
 
@@ -111,9 +111,6 @@ func TestPanicBecomesInternal(t *testing.T) {
 	a.svc = nil // любое обращение к сервису — паника
 	if _, err := a.GetSnapshot(); codeOf(t, err) != apperr.Internal {
 		t.Fatalf("паника не перехвачена: %v", err)
-	}
-	if _, err := a.ChooseCertificate(); codeOf(t, err) != apperr.Internal {
-		t.Fatalf("диалог без окна: %v", err)
 	}
 	a.svc = svc
 	s, err := a.GetSnapshot()

@@ -118,9 +118,6 @@ const snapshot = (p: Promise<unknown>) => p as Promise<Snapshot>;
 export const api = {
   frontendReady: () => Go.FrontendReady(),
   getSettings: () => Go.GetSettings() as Promise<Settings>,
-  saveSettings: (s: Settings) => Go.SaveSettings(s as never) as Promise<Settings>,
-  chooseCertificate: () => Go.ChooseCertificate(),
-  checkServer: () => Go.CheckServer(),
   register: (login: string, password: string) => Go.Register(login, password),
   login: (login: string, password: string) => snapshot(Go.Login(login, password)),
   logout: () => Go.Logout(),

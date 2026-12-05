@@ -1,16 +1,8 @@
 // Действие, обращающееся к Go: признак выполнения, защита от повторного нажатия, ошибка.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseError, type AppError } from "./backend";
-import { setState } from "./store";
 
 export type Result<R> = { ok: true; value: R } | { ok: false; error?: AppError };
-
-/** Ошибки сертификата открывают окно настроек, где пользователь выбирает файл. */
-export function routeError(err: AppError) {
-  if (err.code === "CERT_INVALID" || err.code === "CERT_FILE") {
-    setState({ screen: "settings", settingsReason: err.message });
-  }
-}
 
 export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
   const [busy, setBusy] = useState(false);
@@ -38,7 +30,6 @@ export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>
     } catch (e) {
       const err = parseError(e);
       if (mounted.current) setError(err);
-      routeError(err);
       return { ok: false, error: err };
     } finally {
       running.current = false;

@@ -8,7 +8,6 @@ import (
 	"crypto/x509"
 	"errors"
 	"net"
-	"os"
 	"sync"
 	"time"
 
@@ -133,7 +132,7 @@ func Dial(address, certPath string) (*Conn, error) {
 	if err := profile.ValidateAddress(address); err != nil {
 		return nil, err
 	}
-	pemData, err := os.ReadFile(certPath)
+	pemData, err := profile.ReadCertificate(certPath)
 	if err != nil || certPath == "" {
 		return nil, apperr.New(apperr.CertFile)
 	}

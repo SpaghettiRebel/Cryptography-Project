@@ -11,7 +11,7 @@ export const blockHint: Record<Exclude<SendBlock, "">, string> = {
   NOT_CONNECTED: "Подключитесь к чату",
   RECEIVING_ELSEWHERE: "Приём идёт на другом устройстве",
   ALGORITHM_UNAVAILABLE: "Алгоритм чата не реализован в этой сборке",
-  CHAT_CLOSED: "Чат закрыт",
+  CHAT_CLOSED: "Чат завершён",
 };
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;

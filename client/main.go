@@ -1,4 +1,4 @@
-// Клиент Крипточата: окно Wails, интерфейс на React, логика в internal/service.
+// Клиент Upicon: окно Wails, интерфейс на React, логика в internal/service.
 package main
 
 import (
@@ -23,11 +23,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, "интерфейс не собран: выполните client/scripts/build.sh")
 		os.Exit(1)
 	}
-	svc := service.New(service.Config{})
+	svc := service.New(service.Config{FixedVPS: true})
 	app := NewApp(svc)
 	app.media = &mediaCounter{h: svc.Media()}
 	err := wails.Run(&options.App{
-		Title:  "Крипточат",
+		Title:  "Upicon",
 		Width:  1100,
 		Height: 720,
 		// Запросы, для которых нет файла интерфейса, получает обработчик картинок /media/<seq>.

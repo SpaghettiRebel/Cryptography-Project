@@ -23,7 +23,7 @@ export const receiveText = (c: ChatView): string => {
 
 type Props = {
   chatId: string;
-  /** Закрытый чат: лента только для чтения. */
+  /** Завершённый чат: лента только для чтения. */
   closed?: ClosedChatView;
   onBack: () => void;
 };
@@ -87,7 +87,7 @@ export default function ConversationView({ chatId, closed, onBack }: Props) {
       </div>
       {readOnly && (
         <div className="hint" data-testid="conversation-closed">
-          Чат закрыт
+          Чат завершён
         </div>
       )}
       <ul

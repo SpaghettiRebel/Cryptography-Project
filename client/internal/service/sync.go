@@ -119,7 +119,7 @@ func (s *Service) reconcile(sess *session, active map[[16]byte]rpcclient.Chat) b
 			s.mu.Unlock()
 			s.forgetChat(sess, id)
 			if !own {
-				s.notice(NoticeInfo, "CHAT_CLOSED_BY_PEER", "Чат с "+peer+" закрыт собеседником, ключ удалён с устройства")
+				s.notice(NoticeInfo, "CHAT_CLOSED_BY_PEER", "Чат с "+peer+" завершён собеседником, ключ удалён с устройства")
 			}
 		case apperr.Is(err, apperr.ChatNotFound):
 			s.forgetChat(sess, id)

@@ -161,7 +161,7 @@ func TestMessagingCodes(t *testing.T) {
 		NotRetryable:     "Повтор расшифрования недоступен",
 		NotAFile:         "Это сообщение нельзя сохранить как файл",
 		FileWrite:        "Не удалось сохранить файл",
-		ChatActive:       "Сначала закройте чат",
+		ChatActive:       "Сначала завершите чат",
 		MessageCorrupted: "Сообщение повреждено и не может быть показано",
 		KeyMissing:       "Ключ этого чата удалён: сообщение нельзя расшифровать",
 		LocalWrite:       "Не удалось записать данные на устройство: операция повторится",
@@ -176,7 +176,7 @@ func TestMessagingCodes(t *testing.T) {
 		BlockNotConnected:         "Подключитесь к чату",
 		BlockReceivingElsewhere:   "Приём идёт на другом устройстве",
 		BlockAlgorithmUnavailable: "Алгоритм не реализован в этой сборке",
-		BlockChatClosed:           "Чат закрыт",
+		BlockChatClosed:           "Чат завершён",
 	}
 	for field, text := range blocks {
 		if got := Blocked(field); got.Code != SendBlocked || got.Field != field || got.Message != text {

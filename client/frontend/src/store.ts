@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Notice, Snapshot } from "./backend";
 
-export type Screen = "login" | "settings" | "main";
+export type Screen = "login" | "main";
 export type ShownNotice = Notice & { id: number };
 
 export type State = {
@@ -13,8 +13,6 @@ export type State = {
   banner: string | null;
   /** Логин, который подставляется в форму входа. */
   loginPrefill: string;
-  /** Ошибка, из-за которой открыты настройки (CERT_INVALID, CERT_FILE). */
-  settingsReason: string | null;
 };
 
 export const emptySnapshot: Snapshot = {
@@ -33,7 +31,6 @@ const initial: State = {
   notices: [],
   banner: null,
   loginPrefill: "",
-  settingsReason: null,
 };
 
 let state: State = initial;

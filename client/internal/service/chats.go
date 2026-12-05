@@ -231,7 +231,7 @@ func (s *Service) forgetChat(sess *session, id [16]byte) {
 	s.mu.Unlock()
 	if sess.engine != nil {
 		if n := sess.engine.ChatClosed(id); n > 0 {
-			s.notice(NoticeWarning, "TRANSFERS_INTERRUPTED", "Чат с "+peer+" закрыт: незавершённые передачи остановлены")
+			s.notice(NoticeWarning, "TRANSFERS_INTERRUPTED", "Чат с "+peer+" завершён: передачи остановлены")
 		}
 	}
 	s.keyMu.Lock()

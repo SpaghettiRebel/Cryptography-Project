@@ -53,7 +53,7 @@ export default function ContactsTab() {
   const confirmText = (peer: string) => {
     const n = activeWith(peer);
     const base = `Удалить ${peer} из контактов?`;
-    return n === 0 ? base : `${base} С этим контактом ${n} ${chatsWord(n)}: они будут закрыты для обоих участников, ключи удалены с устройства.`;
+    return n === 0 ? base : `${base} С этим контактом ${n} ${chatsWord(n)}: они будут завершены для обоих участников, ключи удалены с устройства.`;
   };
 
   return (

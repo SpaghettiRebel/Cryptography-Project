@@ -59,7 +59,7 @@ test("подтверждение удаления называет число а
   const row = within(screen.getByTestId("contacts-list")).getByText("bob").closest("li")!;
   fireEvent.click(within(row as HTMLElement).getByRole("button", { name: "Удалить" }));
   expect(screen.getByTestId("confirm-text").textContent).toContain("2");
-  expect(screen.getByTestId("confirm-text").textContent).toContain("будут закрыты");
+  expect(screen.getByTestId("confirm-text").textContent).toContain("будут завершены");
   expect(W.RemoveContact).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId("confirm-ok"));
   await waitFor(() => expect(W.RemoveContact).toHaveBeenCalledWith("bob"));
@@ -70,7 +70,7 @@ test("удаление контакта без чатов — подтвержд
   withSnapshot({ contacts: ["bob"] });
   render(<ContactsTab />);
   fireEvent.click(screen.getByRole("button", { name: "Удалить" }));
-  expect(screen.getByTestId("confirm-text").textContent).not.toContain("будут закрыты");
+  expect(screen.getByTestId("confirm-text").textContent).not.toContain("будут завершены");
   fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
   expect(screen.queryByTestId("confirm-dialog")).toBeNull();
 });

@@ -46,12 +46,12 @@ test("ошибка показывается, окно остаётся рабо�
   expect((screen.getByTestId("btn") as HTMLButtonElement).disabled).toBe(false);
 });
 
-test("ошибка сертификата открывает настройки", async () => {
+test("ошибка сертификата остаётся на экране входа", async () => {
   const fn = vi.fn(async () => {
     throw W.goError("CERT_INVALID", "Сертификат не подходит");
   });
   render(<Button fn={fn} />);
   fireEvent.click(screen.getByTestId("btn"));
-  await waitFor(() => expect(getState().screen).toBe("settings"));
-  expect(getState().settingsReason).toBe("Сертификат не подходит");
+  await waitFor(() => expect(screen.getByTestId("err").textContent).toBe("Сертификат не подходит"));
+  expect(getState().screen).toBe("login");
 });

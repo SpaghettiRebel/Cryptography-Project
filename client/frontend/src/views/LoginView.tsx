@@ -65,7 +65,6 @@ export default function LoginView() {
 
   return (
     <main className="screen login">
-      <h1>Крипточат</h1>
       {banner && <Banner kind="warning" text={banner} onClose={() => setState({ banner: null })} />}
       <div role="tablist" className="tabs">
         <button type="button" role="tab" aria-selected={tab === "login"} onClick={() => switchTab("login")}>
@@ -123,12 +122,6 @@ export default function LoginView() {
           ))}
         </div>
       )}
-      <footer className="server">
-        <span data-testid="server-line">Сервер: {settings ? settings.serverAddress : "…"}</span>
-        <button type="button" onClick={() => setState({ screen: "settings", settingsReason: null })}>
-          Настройки сервера
-        </button>
-      </footer>
     </main>
   );
 }
